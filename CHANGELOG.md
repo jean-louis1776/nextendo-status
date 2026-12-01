@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.3.1
+
+Switch homebrew and overlay. Android is 1.2.3.
+
+The homebrew app and the Android app now support:
+
+- German
+- English (UK)
+- English (US)
+- Spanish
+- Spanish (Latin America)
+- French
+- French (Canada)
+- Italian
+- Dutch
+- Portuguese
+- Portuguese (Brazil)
+- Russian
+- Japanese
+- Korean
+- Chinese (Simplified)
+- Chinese (Traditional)
+
+System language follows the device when that language is in the list. Otherwise it stays English. The overlay interface stays English.
+
+Set Ultrahand **Overlay memory** to **8 MB** before opening the overlay. The 4 MB default is too small and can fail to load the overlay or crash Atmosphere.
+
 ## 1.3.0
 
 Switch homebrew and overlay. Android is 1.2.2.

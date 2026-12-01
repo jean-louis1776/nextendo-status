@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
                     val music by model.music.collectAsStateWithLifecycle()
                     val history by model.history.collectAsStateWithLifecycle()
                     val update by updates.state.collectAsStateWithLifecycle()
-                    val copy = remember(langChoice) { copyFor(resolveLang(langChoice)) }
+                    val copy = remember(langChoice) { copyFor(langChoice) }
                     val context = LocalContext.current
                     val appVersion = remember {
                         runCatching {
@@ -150,6 +150,7 @@ class MainActivity : ComponentActivity() {
                                             is Route.Game -> "game-${r.game.titleId}"
                                             is Route.AboutGame -> "about-${r.game.titleId}"
                                             Route.History -> "history"
+                                            Route.Languages -> "languages"
                                         }
                                     },
                                     label = "screen",
@@ -165,7 +166,7 @@ class MainActivity : ComponentActivity() {
                                                 music,
                                                 haze,
                                                 glass,
-                                                model::setLanguage,
+                                                model::openLanguages,
                                                 model::setMusic,
                                                 { model.signIn(context) },
                                                 model::signOut,
@@ -192,6 +193,14 @@ class MainActivity : ComponentActivity() {
                                             haze,
                                             glass,
                                             model::back,
+                                        )
+                                        Route.Languages -> LanguageScreen(
+                                            langChoice,
+                                            copy,
+                                            haze,
+                                            glass,
+                                            model::back,
+                                            model::setLanguage,
                                         )
                                         Route.History -> HistoryScreen(
                                             history,

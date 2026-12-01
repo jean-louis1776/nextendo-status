@@ -1,5 +1,6 @@
 #define CURL_STATICLIB
 #include "auth.h"
+#include "lang.hpp"
 #include "log.hpp"
 
 #include <switch.h>
@@ -518,7 +519,7 @@ LiveChip chipFrom(const std::string& obj, bool withLobby) {
     else if (pal) chip.mark = "Friend";
     if (withLobby) {
         const int lobby = rawInt(obj, "lobby", -1);
-        if (lobby >= 0) chip.extra = "Lobby " + std::to_string(lobby + 1);
+        if (lobby >= 0) chip.extra = uiLobby(lobby + 1);
     }
     const std::string activity = rawString(obj, "activity");
     if (!activity.empty()) {
@@ -538,14 +539,6 @@ bool detailedTitle(const std::string& id) {
     return false;
 }
 
-const char* lobbyState(const std::string& state) {
-    if (state == "searching") return "Searching";
-    if (state == "matched") return "In a match";
-    if (state == "full") return "Full";
-    if (state == "open") return "Open";
-    return nullptr;
-}
-
 }  // namespace
 
 LivePage describeLive(const std::string& body, const std::string& titleId, int onlineCount) {
@@ -559,20 +552,18 @@ LivePage describeLive(const std::string& body, const std::string& titleId, int o
     const auto lobbies = game.empty() ? std::vector<std::string>{} : rawObjects(rawArray(game, "lobbies"));
     const auto players = game.empty() ? std::vector<std::string>{} : rawObjects(rawArray(game, "players"));
     if (players.empty()) {
-        if (onlineCount > 0)
-            page.headline = std::to_string(onlineCount) + (onlineCount == 1 ? " player online." : " players online.");
-        page.note = onlineCount > 0 ? "Live player and lobby details are temporarily unavailable." : "Nobody is online right now.";
+        if (onlineCount > 0) page.headline = uiPlayersOnline(onlineCount);
+        page.note = onlineCount > 0 ? ui().liveUnavailable : ui().nobodyOnline;
         return page;
     }
     const bool roomsHidden = game.find("\"roomsAvailable\":false") != std::string::npos || game.find("\"roomsAvailable\": false") != std::string::npos;
-    if (roomsHidden) page.note = "Player presence is live. Room details are temporarily unavailable.";
-    else if (lobbies.empty()) page.note = "These players are online but are not in a room yet.";
+    if (roomsHidden) page.note = ui().roomsUnavailable;
+    else if (lobbies.empty()) page.note = ui().notInRoom;
     if (!roomsHidden) {
         for (size_t i = 0; i < lobbies.size(); ++i) {
             LiveLobby lobby;
             lobby.mode = rawString(lobbies[i], "mode");
-            const char* stateWord = lobbyState(rawString(lobbies[i], "state"));
-            lobby.state = stateWord ? stateWord : rawString(lobbies[i], "state");
+            lobby.state = rawString(lobbies[i], "state");
             const int count = rawInt(lobbies[i], "count", -1);
             const int max = rawInt(lobbies[i], "max", -1);
             if (count >= 0 && max > 0) lobby.places = std::to_string(count) + "/" + std::to_string(max);

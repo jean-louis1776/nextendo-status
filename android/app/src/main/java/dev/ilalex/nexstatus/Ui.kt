@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -706,11 +707,11 @@ fun AccountScreen(
     session: Session,
     history: HistoryState,
     copy: Copy,
-    lang: LangChoice,
+    lang: String,
     music: Boolean,
     haze: HazeState,
     glass: GlassStyle,
-    onLanguage: (LangChoice) -> Unit,
+    onChooseLanguage: () -> Unit,
     onMusic: (Boolean) -> Unit,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
@@ -838,13 +839,28 @@ fun AccountScreen(
             }
         }
         item {
-            Column(Modifier.fillMaxWidth().glass(haze, glass).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(copy.language, fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LangChip(copy.system, lang == LangChoice.System, haze, glass) { onLanguage(LangChoice.System) }
-                    LangChip(copy.russian, lang == LangChoice.Russian, haze, glass) { onLanguage(LangChoice.Russian) }
-                    LangChip(copy.english, lang == LangChoice.English, haze, glass) { onLanguage(LangChoice.English) }
+            val effective = langOptions.first { it.id == resolveCode(lang) }.label
+            val shown = if (lang.isEmpty() || lang == "system") "${copy.system} · $effective" else effective
+            Row(
+                Modifier.fillMaxWidth().glass(haze, glass).tap(onChooseLanguage).padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(copy.language, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        shown,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
+                Text(
+                    copy.choose,
+                    modifier = Modifier.padding(start = 12.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
+                )
             }
         }
         item {
@@ -894,6 +910,69 @@ fun AccountScreen(
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+fun LanguageScreen(
+    lang: String,
+    copy: Copy,
+    haze: HazeState,
+    glass: GlassStyle,
+    onBack: () -> Unit,
+    onPick: (String) -> Unit,
+) {
+    val rows = listOf(LangOption("system", copy.system)) + langOptions
+    val active = if (lang.isEmpty() || lang == "system") "system" else resolveCode(lang)
+    val listState = rememberLazyListState()
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.rubberBand().fillMaxSize().navigationBarsPadding().hazeGlassContainer(mergeDistance = 0.dp, scrollState = listState),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item {
+            Row(Modifier.statusBarsPadding(), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.glass(haze, glass).tap(onBack).padding(horizontal = 14.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    BackIcon(Modifier.size(18.dp))
+                }
+                Text(
+                    copy.language,
+                    modifier = Modifier.padding(start = 12.dp),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+        items(rows.size) { index ->
+            val option = rows[index]
+            val on = option.id == active
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .glass(haze, glass)
+                    .then(
+                        if (on) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(28.dp))
+                        else Modifier
+                    )
+                    .tap { onPick(option.id) }
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(option.label, modifier = Modifier.weight(1f), fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium)
+                if (on) {
+                    Box(
+                        Modifier
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                    )
+                }
             }
         }
     }

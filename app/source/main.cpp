@@ -1,4 +1,5 @@
 #include "auth.h"
+#include "lang.hpp"
 #include "log.hpp"
 #include "music.h"
 #include "qrcodegen.hpp"
@@ -63,9 +64,10 @@ static bool ttfMagic(const u8* p, size_t n) {
     return n >= 4 && p[0] == 0x00 && p[1] == 0x01 && p[2] == 0x00 && p[3] == 0x00;
 }
 
-static TTF_Font* openSystemFont(int px) {
+static TTF_Font* openSystemFont(int px, PlSharedFontType type = PlSharedFontType_Standard) {
     PlFontData font;
-    if (R_FAILED(plGetSharedFontByType(&font, PlSharedFontType_Standard)))
+    if (R_FAILED(plGetSharedFontByType(&font, type)) &&
+        (type == PlSharedFontType_Standard || R_FAILED(plGetSharedFontByType(&font, PlSharedFontType_Standard))))
         return nullptr;
 
     const u8* data = static_cast<const u8*>(font.address);
@@ -735,7 +737,7 @@ static ChipView makeChip(SDL_Renderer* renderer, TTF_Font* nameFont, TTF_Font* t
     const SDL_Color green{150, 230, 176, 255};
     const SDL_Color gray{176, 176, 184, 255};
     chip.name = makeLabel(renderer, nameFont, src.name.c_str(), white);
-    if (!src.mark.empty()) chip.mark = makeLabel(renderer, tagFont, src.mark.c_str(), chip.pal || chip.mine ? green : gray);
+    if (!src.mark.empty()) chip.mark = makeLabel(renderer, tagFont, uiMark(src.mark), chip.pal || chip.mine ? green : gray);
     if (!src.extra.empty()) chip.extra = makeLabel(renderer, tagFont, src.extra.c_str(), gray);
     chip.h = std::max(chip.name.h, std::max(chip.mark.h, chip.extra.h)) + 14;
     chip.w = 14 + chip.name.w + 14;
@@ -807,11 +809,14 @@ static void buildLive(LiveDraw& live, SDL_Renderer* renderer, TTF_Font* font, TT
         const LiveLobby& src = page.lobbies[i];
         CardView card;
         card.w = cardW;
-        card.open = src.state == "Open";
-        card.full = src.state == "Full";
-        card.title = makeLabel(renderer, hintFont, ("Lobby " + std::to_string(i + 1)).c_str(), white);
-        if (!src.state.empty())
-            card.state = makeLabel(renderer, tagFont, src.state.c_str(), card.open ? green : card.full ? amber : hint);
+        card.open = src.state == "open";
+        card.full = src.state == "full";
+        card.title = makeLabel(renderer, hintFont, uiLobby(static_cast<int>(i) + 1).c_str(), white);
+        const char* stateWord = uiState(src.state);
+        if (stateWord)
+            card.state = makeLabel(renderer, tagFont, stateWord, card.open ? green : card.full ? amber : hint);
+        else if (!src.state.empty())
+            card.state = makeLabel(renderer, tagFont, src.state.c_str(), hint);
         if (!src.places.empty()) card.places = makeLabel(renderer, hintFont, src.places.c_str(), white);
         const int stateGap = card.state.tex ? card.state.w + 12 : 0;
         if (!src.mode.empty()) card.mode = makeLabel(renderer, tagFont, fitText(tagFont, src.mode, cardW - 32 - stateGap).c_str(), hint);
@@ -828,7 +833,7 @@ static void buildLive(LiveDraw& live, SDL_Renderer* renderer, TTF_Font* font, TT
     if (live.headline.tex) y += live.headline.h + 8;
     if (live.note.tex) y += live.note.h + 16;
     if (!live.cards.empty()) {
-        const std::string head = "Lobbies (" + std::to_string(live.cards.size()) + ")";
+        const std::string head = uiParen(ui().lobbies, static_cast<int>(live.cards.size()));
         live.lobbyHead = makeLabel(renderer, font, head.c_str(), white);
         y += live.lobbyHead.h + 12;
         for (size_t i = 0; i < live.cards.size(); ++i) {
@@ -848,7 +853,7 @@ static void buildLive(LiveDraw& live, SDL_Renderer* renderer, TTF_Font* font, TT
         }
     }
     if (!page.players.empty()) {
-        live.playerHead = makeLabel(renderer, font, ("Players (" + std::to_string(page.players.size()) + ")").c_str(), white);
+        live.playerHead = makeLabel(renderer, font, uiParen(ui().players, static_cast<int>(page.players.size())).c_str(), white);
         y += 8 + live.playerHead.h + 12;
         live.playersY = y;
         for (const LiveChip& src : page.players) live.players.push_back(makeChip(renderer, hintFont, tagFont, src));
@@ -925,6 +930,9 @@ int main(int argc, char** argv) {
     TTF_Font* codeFont = renderer ? openSystemFont(64) : nullptr;
     TTF_Font* hintFont = renderer ? openSystemFont(24) : nullptr;
     TTF_Font* creditFont = renderer ? openSystemFont(18) : nullptr;
+    TTF_Font* zhFont = renderer ? openSystemFont(24, PlSharedFontType_ChineseSimplified) : nullptr;
+    TTF_Font* twFont = renderer ? openSystemFont(24, PlSharedFontType_ChineseTraditional) : nullptr;
+    TTF_Font* koFont = renderer ? openSystemFont(24, PlSharedFontType_KO) : nullptr;
     timeInitialize();
 
     const SDL_Color white{245, 245, 247, 255};
@@ -946,6 +954,7 @@ int main(int argc, char** argv) {
     Label brand = makeLabel(renderer, font, "NexStatus", white);
     Label navServers = makeLabel(renderer, hintFont, "Servers", hot);
     Label navAccount = makeLabel(renderer, hintFont, "Account", hint);
+    Label navLang = makeLabel(renderer, hintFont, "Language", hint);
     Label navCredits = makeLabel(renderer, hintFont, "Credits", hint);
     Label musicWord = makeLabel(renderer, hintFont, "Music", hint);
     Label musicOn = makeLabel(renderer, hintFont, "On", hot);
@@ -978,7 +987,10 @@ int main(int argc, char** argv) {
     bool focusPlaced = false;
     int nav = 0;
     int navPaint = 0;
+    int hintMode = -1;
     bool inList = false;
+    bool inLang = false;
+    int langFocus = 0;
     int detail = -1;
     float detailScroll = 0;
     float detailShown = 0;
@@ -1001,7 +1013,56 @@ int main(int argc, char** argv) {
     NextendoAuth auth;
     AppConfig config;
     config.load(kSharedConfigPath);
+    uiUse(config.lang);
     musicStart(config.music);
+    PlSharedFontType fontType = PlSharedFontType_Standard;
+    auto fontTypeNow = []() -> PlSharedFontType {
+        const std::string& code = uiCode();
+        if (code == "zh-CN") return PlSharedFontType_ChineseSimplified;
+        if (code == "zh-TW") return PlSharedFontType_ChineseTraditional;
+        if (code == "ko") return PlSharedFontType_KO;
+        return PlSharedFontType_Standard;
+    };
+    auto paintChrome = [&]() {
+        const PlSharedFontType nextType = fontTypeNow();
+        if (nextType != fontType) {
+            if (font) TTF_CloseFont(font);
+            if (codeFont) TTF_CloseFont(codeFont);
+            if (hintFont) TTF_CloseFont(hintFont);
+            if (creditFont) TTF_CloseFont(creditFont);
+            fontType = nextType;
+            font = openSystemFont(34, fontType);
+            codeFont = openSystemFont(64, fontType);
+            hintFont = openSystemFont(24, fontType);
+            creditFont = openSystemFont(18, fontType);
+        }
+        setText(navServers, renderer, hintFont, ui().servers, nav == 0 ? hot : hint);
+        setText(navAccount, renderer, hintFont, ui().account, nav == 1 ? hot : hint);
+        setText(navLang, renderer, hintFont, ui().language, nav == 2 ? hot : hint);
+        setText(navCredits, renderer, hintFont, ui().credits, nav == 3 ? hot : hint);
+        setText(musicWord, renderer, hintFont, ui().music, hint);
+        setText(musicOn, renderer, hintFont, ui().on, hot);
+        setText(musicOff, renderer, hintFont, ui().off, hint);
+        setText(creditTitle, renderer, font, ui().credits, white);
+        setText(creditRole, renderer, hintFont, ui().author, hint);
+        setText(creditThanks, renderer, hintFont, ui().thanks, hint);
+        setText(creditVersion, renderer, hintFont, (std::string(ui().version) + "  " + APP_VERSION).c_str(), hint);
+        setText(pairTitle, renderer, font, ui().signIn, white);
+        setText(pairHelp, renderer, hintFont, ui().scanQr, hint);
+        setText(loginLabel, renderer, hintFont, ui().signIn, white);
+        setText(detailPrompt, renderer, hintFont, ui().signInToSee, hint);
+        if (!config.access_token.empty()) {
+            setText(loginName, renderer, hintFont, auth.displayName().empty() ? ui().signedIn : auth.displayName().c_str(), white);
+            const std::string codeLine = auth.friendCode().empty() ? "" : std::string(ui().friendCode) + "  " + auth.friendCode();
+            setText(friendLabel, renderer, hintFont, codeLine.c_str(), hint);
+        }
+        navPaint = nav;
+        hintMode = -1;
+        detailKey.clear();
+        for (auto& row : serverRows) row.kind = -1;
+        serverRev = -1;
+    };
+    paintChrome();
     std::mutex liveMu;
     std::string liveBody;
     std::string liveError;
@@ -1025,7 +1086,6 @@ int main(int argc, char** argv) {
         });
     }
     u64 moveTick = 0;
-    int hintMode = -1;
     std::atomic<bool> updateStop{false};
     std::atomic<bool> updateInstall{false};
     std::atomic<int> updatePhase{0};
@@ -1124,12 +1184,15 @@ int main(int argc, char** argv) {
                         row.kind = kind;
                         row.players = games[i].players;
                         const SDL_Color statusColor = kind == 0 ? liveGreen : (kind == 1 ? quietColor : liveRed);
-                        const char* statusText = kind == 0 ? "Online" : (kind == 1 ? "No status" : "Offline");
+                        const char* statusText = kind == 0 ? ui().online : (kind == 1 ? ui().noStatus : ui().offline);
+                        std::string roomWord;
                         const char* word = "";
-                        if (games[i].online)
-                            word = games[i].rooms
-                                ? (games[i].players == 1 ? "player in rooms" : "players in rooms")
-                                : (games[i].players == 1 ? "player" : "players");
+                        if (games[i].online) {
+                            if (games[i].rooms) {
+                                roomWord = uiRoomWord(games[i].players);
+                                word = roomWord.c_str();
+                            } else word = games[i].players == 1 ? ui().playerOne : ui().playerMany;
+                        }
                         const std::string number = games[i].online ? std::to_string(games[i].players) : "-";
                         setText(row.status, renderer, hintFont, statusText, statusColor);
                         setText(row.number, renderer, font, number.c_str(), white);
@@ -1139,14 +1202,14 @@ int main(int argc, char** argv) {
                     row.icon = textureFromJpeg(renderer, games[i].jpeg);
                     row.iconDone = true;
                 }
-                const std::string head = std::to_string(playing) + (playing == 1 ? " player" : " players");
+                const std::string head = uiBanner(playing);
                 const int offlineN = static_cast<int>(games.size()) - onlineN;
                 setText(bannerTitle, renderer, font, head.c_str(), white);
-                setText(bannerSub, renderer, hintFont, "Servers", hint);
-                setText(bannerOnline, renderer, hintFont, ("Online  " + std::to_string(onlineN)).c_str(), liveGreen);
-                setText(bannerOffline, renderer, hintFont, ("Offline  " + std::to_string(offlineN)).c_str(), liveRed);
+                setText(bannerSub, renderer, hintFont, ui().servers, hint);
+                setText(bannerOnline, renderer, hintFont, (std::string(ui().online) + "  " + std::to_string(onlineN)).c_str(), liveGreen);
+                setText(bannerOffline, renderer, hintFont, (std::string(ui().offline) + "  " + std::to_string(offlineN)).c_str(), liveRed);
                 if (countsChanged) {
-                    const std::string stamp = fitText(creditFont, "Updated " + consoleClock(), sideW - 48);
+                    const std::string stamp = fitText(creditFont, std::string(ui().updated) + " " + consoleClock(), sideW - 48);
                     setText(bannerTime, renderer, creditFont, stamp.c_str(), hint);
                 }
                 if (!keptDetail.empty()) {
@@ -1195,8 +1258,8 @@ int main(int argc, char** argv) {
         if (profileDone.load() && profileThread.joinable()) {
             profileThread.join();
             if (!config.access_token.empty()) {
-                setText(loginName, renderer, hintFont, auth.displayName().empty() ? "Signed in" : auth.displayName().c_str(), white);
-                const std::string codeLine = auth.friendCode().empty() ? "" : "Friend code  " + auth.friendCode();
+                setText(loginName, renderer, hintFont, auth.displayName().empty() ? ui().signedIn : auth.displayName().c_str(), white);
+                const std::string codeLine = auth.friendCode().empty() ? "" : std::string(ui().friendCode) + "  " + auth.friendCode();
                 setText(friendLabel, renderer, hintFont, codeLine.c_str(), hint);
                 if (auth.accessToken() != config.access_token && !auth.accessToken().empty()) {
                     config.access_token = auth.accessToken();
@@ -1208,9 +1271,10 @@ int main(int argc, char** argv) {
 
         if (navPaint != nav) {
             navPaint = nav;
-            setText(navServers, renderer, hintFont, "Servers", nav == 0 ? hot : hint);
-            setText(navAccount, renderer, hintFont, "Account", nav == 1 ? hot : hint);
-            setText(navCredits, renderer, hintFont, "Credits", nav == 2 ? hot : hint);
+            setText(navServers, renderer, hintFont, ui().servers, nav == 0 ? hot : hint);
+            setText(navAccount, renderer, hintFont, ui().account, nav == 1 ? hot : hint);
+            setText(navLang, renderer, hintFont, ui().language, nav == 2 ? hot : hint);
+        setText(navCredits, renderer, hintFont, ui().credits, nav == 3 ? hot : hint);
         }
         const bool browsing = phaseNow == 0 && detail < 0 && !pairing;
         if (!focusPlaced && !serverRows.empty()) { focus = 0; focusPlaced = true; }
@@ -1232,8 +1296,8 @@ int main(int argc, char** argv) {
                 config.refresh_token = refresh;
                 config.saveShared();
                 auth.loadProfile(config.access_token);
-                setText(loginName, renderer, hintFont, auth.displayName().empty() ? "Signed in" : auth.displayName().c_str(), white);
-                const std::string codeLine = auth.friendCode().empty() ? "" : "Friend code  " + auth.friendCode();
+                setText(loginName, renderer, hintFont, auth.displayName().empty() ? ui().signedIn : auth.displayName().c_str(), white);
+                const std::string codeLine = auth.friendCode().empty() ? "" : std::string(ui().friendCode) + "  " + auth.friendCode();
                 setText(friendLabel, renderer, hintFont, codeLine.c_str(), hint);
                 liveBody.clear();
                 liveTick = 0;
@@ -1289,9 +1353,27 @@ int main(int argc, char** argv) {
             }
             if (dCol || dRow) {
                 const int n = static_cast<int>(serverRows.size());
-                if (!inList) {
-                    if (dRow) nav = std::max(0, std::min(2, nav + dRow));
-                    else if (dCol > 0 && nav == 0 && n > 0) {
+                if (inLang) {
+                    const int cols = 3;
+                    const int count = uiLangCount();
+                    if (dCol < 0 && langFocus % cols == 0) inLang = false;
+                    else if (dCol) {
+                        const int next = langFocus + dCol;
+                        if (next >= 0 && next < count && next / cols == langFocus / cols) langFocus = next;
+                    } else if (dRow) {
+                        const int next = langFocus + dRow * cols;
+                        if (next >= 0 && next < count) langFocus = next;
+                    }
+                } else if (!inList) {
+                    if (dRow) {
+                        nav = std::max(0, std::min(3, nav + dRow));
+                        inLang = false;
+                    } else if (dCol > 0 && nav == 2) {
+                        inLang = true;
+                        langFocus = 0;
+                        for (int i = 0; i < uiLangCount(); ++i)
+                            if (config.lang == uiLangCode(i)) langFocus = i;
+                    } else if (dCol > 0 && nav == 0 && n > 0) {
                         inList = true;
                         if (focus < 0 || focus >= n) focus = 0;
                     }
@@ -1335,6 +1417,18 @@ int main(int argc, char** argv) {
                 if (!liveThread.joinable()) liveTick.store(0);
             } else if ((down & HidNpadButton_B) && detail >= 0) {
                 detail = -1;
+            } else if ((down & HidNpadButton_A) && inLang) {
+                config.lang = uiLangCode(langFocus);
+                uiUse(config.lang);
+                config.saveShared();
+                paintChrome();
+            } else if ((down & HidNpadButton_B) && inLang) {
+                inLang = false;
+            } else if ((down & HidNpadButton_A) && detail < 0 && !inList && nav == 2) {
+                inLang = true;
+                langFocus = 0;
+                for (int i = 0; i < uiLangCount(); ++i)
+                    if (config.lang == uiLangCode(i)) langFocus = i;
             } else if ((down & HidNpadButton_B) && inList) {
                 inList = false;
             } else if ((down & HidNpadButton_B) && nav != 0) {
@@ -1373,9 +1467,9 @@ int main(int argc, char** argv) {
         SDL_SetRenderDrawColor(renderer, 255, 69, 58, 255);
         fillDisk(renderer, side.x + 28, side.y + 36, 6);
         drawLabel(renderer, brand, side.x + 44, side.y + 36 - brand.h / 2);
-        Label* navLabels[] = {&navServers, &navAccount, &navCredits};
-        const bool sideFocus = detail < 0 && !pairing && !inList;
-        for (int i = 0; i < 3; ++i) {
+        Label* navLabels[] = {&navServers, &navAccount, &navLang, &navCredits};
+        const bool sideFocus = detail < 0 && !pairing && !inList && !inLang;
+        for (int i = 0; i < 4; ++i) {
             SDL_Rect item{side.x + 14, side.y + 78 + i * 62, side.w - 28, 52};
             if (nav == i) {
                 glassFill(renderer, item, 18, sideFocus ? 176 : 120);
@@ -1386,7 +1480,7 @@ int main(int argc, char** argv) {
             }
             drawLabel(renderer, *navLabels[i], item.x + 18, item.y + (item.h - navLabels[i]->h) / 2);
         }
-        int statY = side.y + 78 + 3 * 62 + 10;
+        int statY = side.y + 78 + 4 * 62 + 10;
         if (bannerOnline.tex) {
             drawLabel(renderer, bannerOnline, side.x + 28, statY);
             statY += bannerOnline.h + 8;
@@ -1456,10 +1550,9 @@ int main(int argc, char** argv) {
                     detailKey = key;
                     LivePage page;
                     if (failed) {
-                        if (row.players > 0)
-                            page.headline = std::to_string(row.players) + (row.players == 1 ? " player online." : " players online.");
-                        page.note = errorCopy.empty() ? "Couldn't load lobby details." : "Couldn't load lobby details. " + errorCopy;
-                    } else if (bodyCopy.empty()) page.note = "Loading...";
+                        if (row.players > 0) page.headline = uiPlayersOnline(row.players);
+                        page.note = errorCopy.empty() ? ui().loadLobbiesFailed : std::string(ui().loadLobbiesFailed) + " " + errorCopy;
+                    } else if (bodyCopy.empty()) page.note = ui().loading;
                     else page = describeLive(bodyCopy, row.titleId, row.players);
                     buildLive(liveDraw, renderer, font, hintFont, creditFont, page, clip.w);
                     if (failed || page.note.find("unavailable") != std::string::npos)
@@ -1487,6 +1580,40 @@ int main(int argc, char** argv) {
             drawLabel(renderer, who, textX, textY);
             if (friendLabel.tex) drawLabel(renderer, friendLabel, textX, textY + who.h + 10);
         } else if (nav == 2) {
+            const int cols = 3;
+            const int count = uiLangCount();
+            const int rows = (count + cols - 1) / cols;
+            const int gap = 12;
+            const int tileW = (contentW - gap * (cols - 1)) / cols;
+            const int tileH = (contentH - gap * (rows - 1)) / rows;
+            for (int i = 0; i < count; ++i) {
+                const int col = i % cols;
+                const int row = i / cols;
+                const bool picked = config.lang == uiLangCode(i);
+                const bool hotRow = inLang && i == langFocus;
+                SDL_Rect tile{contentX + col * (tileW + gap), contentY + row * (tileH + gap), tileW, tileH};
+                glassFill(renderer, tile, 22, hotRow ? 186 : 140);
+                if (picked || hotRow) {
+                    SDL_SetRenderDrawColor(renderer, 255, 69, 58, 230);
+                    strokeRound(renderer, tile, 22, 2);
+                }
+                const std::string name = uiLangName(i);
+                TTF_Font* rowFont = hintFont;
+                const std::string code = uiLangCode(i);
+                if (code == "zh-CN" && zhFont) rowFont = zhFont;
+                else if (code == "zh-TW" && twFont) rowFont = twFont;
+                else if (code == "ko" && koFont) rowFont = koFont;
+                const int textMax = tileW - (picked ? 48 : 28);
+                Label lab = makeLabel(renderer, rowFont, fitText(rowFont, name, textMax).c_str(), white);
+                const int textX = tile.x + 16;
+                drawLabel(renderer, lab, textX, tile.y + (tile.h - lab.h) / 2);
+                destroyLabel(lab);
+                if (picked) {
+                    SDL_SetRenderDrawColor(renderer, 255, 69, 58, 255);
+                    fillDisk(renderer, tile.x + tile.w - 22, tile.y + tile.h / 2, 6);
+                }
+            }
+        } else if (nav == 3) {
             const int face = 72;
             const int nameBlock = creditWho.h + 6 + creditRole.h;
             const int rowH = std::max(authorFace ? face : 0, nameBlock);
@@ -1512,11 +1639,11 @@ int main(int argc, char** argv) {
             y += creditNx.h + 8;
             drawLabel(renderer, creditThanks, x, y);
         } else if (!servers.ready()) {
-            Label loading = makeLabel(renderer, font, "Loading servers...", white);
+            Label loading = makeLabel(renderer, font, ui().loadingServers, white);
             drawLabel(renderer, loading, contentX + (contentW - loading.w) / 2, contentY + (contentH - loading.h) / 2);
             destroyLabel(loading);
         } else if (servers.failed() || serverRows.empty()) {
-            Label missing = makeLabel(renderer, font, "Couldn't load servers", white);
+            Label missing = makeLabel(renderer, font, ui().noServers, white);
             drawLabel(renderer, missing, contentX + (contentW - missing.w) / 2, contentY + (contentH - missing.h) / 2);
             destroyLabel(missing);
         } else {
@@ -1580,20 +1707,20 @@ int main(int argc, char** argv) {
         SDL_RenderFillRect(renderer, &bar);
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, 28);
         SDL_RenderDrawLine(renderer, 0, barY, ww, barY);
-        const int wantHint = pairing ? 1 : detail >= 0 ? (config.access_token.empty() ? 3 : 1) : inList ? 0 : nav == 1 ? (config.access_token.empty() ? 2 : 5) : nav == 2 ? 8 : 7;
+        const int wantHint = pairing ? 1 : detail >= 0 ? (config.access_token.empty() ? 3 : 1) : (inList || inLang) ? 0 : nav == 1 ? (config.access_token.empty() ? 2 : 5) : nav == 2 ? 7 : nav == 3 ? 8 : 7;
         if (wantHint != hintMode) {
             hintMode = wantHint;
             struct Piece { char key; const char* word; };
             Piece pieces[4]{};
             int n = 0;
             auto add = [&](char key, const char* word) { pieces[n++] = {key, word}; };
-            if (wantHint == 1) { add('B', "Back"); add('-', "Music"); add('+', "Exit"); }
-            else if (wantHint == 2) { add('A', "Sign in"); add('B', "Servers"); add('-', "Music"); add('+', "Exit"); }
-            else if (wantHint == 3) { add('A', "Sign in"); add('B', "Back"); }
-            else if (wantHint == 5) { add('X', "Log out"); add('B', "Servers"); add('-', "Music"); add('+', "Exit"); }
-            else if (wantHint == 7) { add('A', "Open"); add('-', "Music"); add('+', "Exit"); }
-            else if (wantHint == 8) { add('B', "Servers"); add('-', "Music"); add('+', "Exit"); }
-            else { add('A', "Select"); add('B', "Menu"); add('-', "Music"); add('+', "Exit"); }
+            if (wantHint == 1) { add('B', ui().back); add('-', ui().music); add('+', ui().exit); }
+            else if (wantHint == 2) { add('A', ui().signIn); add('B', ui().servers); add('-', ui().music); add('+', ui().exit); }
+            else if (wantHint == 3) { add('A', ui().signIn); add('B', ui().back); }
+            else if (wantHint == 5) { add('X', ui().logOut); add('B', ui().servers); add('-', ui().music); add('+', ui().exit); }
+            else if (wantHint == 7) { add('A', ui().openBtn); add('-', ui().music); add('+', ui().exit); }
+            else if (wantHint == 8) { add('B', ui().servers); add('-', ui().music); add('+', ui().exit); }
+            else { add('A', ui().select); add('B', ui().menu); add('-', ui().music); add('+', ui().exit); }
             for (int i = 0; i < 4; ++i) {
                 if (i < n) {
                     hints[i].key = pieces[i].key;
@@ -1653,17 +1780,17 @@ int main(int argc, char** argv) {
         if (phaseNow != 0) {
             if (phaseNow != updateShown) {
                 updateShown = phaseNow;
-                std::string headline = "Update available";
-                std::string detail = "Press A to install.";
+                std::string headline = ui().updateAvailable;
+                std::string detail = ui().pressInstall;
                 if (phaseNow == 2) {
-                    headline = "Downloading update...";
+                    headline = ui().downloading;
                     detail.clear();
                 } else if (phaseNow == 3) {
-                    headline = "Installation complete";
-                    detail = "Press A to close.";
+                    headline = ui().installed;
+                    detail = ui().pressClose;
                 } else if (phaseNow == 4) {
-                    headline = "Update failed";
-                    detail = "Press A to try again, B to cancel.";
+                    headline = ui().updateFailed;
+                    detail = ui().pressRetry;
                 }
                 setText(updateTitle, renderer, font, headline.c_str(), white);
                 setText(updateBody, renderer, hintFont, detail.c_str(), white);
@@ -1741,6 +1868,7 @@ int main(int argc, char** argv) {
     for (HintItem& item : hints) destroyLabel(item.word);
     destroyLabel(creditTitle);
     destroyLabel(brand);
+    destroyLabel(navLang);
     destroyLabel(navServers);
     destroyLabel(navAccount);
     destroyLabel(navCredits);
@@ -1761,6 +1889,9 @@ int main(int argc, char** argv) {
     destroyLabel(updateTitle);
     destroyLabel(updateBody);
     destroyLabel(progressStats);
+    if (koFont) TTF_CloseFont(koFont);
+    if (twFont) TTF_CloseFont(twFont);
+    if (zhFont) TTF_CloseFont(zhFont);
     if (creditFont) TTF_CloseFont(creditFont);
     if (hintFont) TTF_CloseFont(hintFont);
     if (codeFont) TTF_CloseFont(codeFont);

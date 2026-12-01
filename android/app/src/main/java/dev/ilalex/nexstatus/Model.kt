@@ -109,6 +109,7 @@ sealed interface Route {
     data class Game(val game: dev.ilalex.nexstatus.Game) : Route
     data class AboutGame(val game: dev.ilalex.nexstatus.Game, val backTo: AboutBack = AboutBack.Lobby) : Route
     data object History : Route
+    data object Languages : Route
 }
 
 class AppModel(app: Application) : AndroidViewModel(app) {
@@ -146,8 +147,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val browser: StateFlow<String?> = _browser
     private val _tab = MutableStateFlow(MainTab.Games)
     val tab: StateFlow<MainTab> = _tab
-    private val _langChoice = MutableStateFlow(LangChoice.System)
-    val langChoice: StateFlow<LangChoice> = _langChoice
+    private val _langChoice = MutableStateFlow("system")
+    val langChoice: StateFlow<String> = _langChoice
     private val _music = MutableStateFlow(true)
     val music: StateFlow<Boolean> = _music
     private var foreground = true
@@ -155,8 +156,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private val _history = MutableStateFlow(HistoryState())
     val history: StateFlow<HistoryState> = _history
 
-    val russian: Boolean get() = resolveLang(_langChoice.value)
-    val copy: Copy get() = copyFor(russian)
+    val copy: Copy get() = copyFor(_langChoice.value)
 
     init {
         viewModelScope.launch {
@@ -165,10 +165,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             refresh = prefs[refreshKey].orEmpty()
             pendingState = prefs[pendingStateKey].orEmpty()
             pendingVerifier = prefs[pendingVerifierKey].orEmpty()
-            _langChoice.value = when (prefs[langKey]) {
-                "ru" -> LangChoice.Russian
-                "en" -> LangChoice.English
-                else -> LangChoice.System
+            _langChoice.value = when (val saved = prefs[langKey]) {
+                null, "", "system" -> "system"
+                "en" -> "en-US"
+                else -> saved
             }
             _music.value = prefs[musicKey] ?: true
             applyMusic()
@@ -237,20 +237,21 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         super.onCleared()
     }
 
-    fun setLanguage(choice: LangChoice) {
+    fun openLanguages() {
+        _tab.value = MainTab.Account
+        _route.value = Route.Languages
+    }
+
+    fun setLanguage(choice: String) {
         _langChoice.value = choice
         viewModelScope.launch {
             getApplication<Application>().store.edit {
-                it[langKey] = when (choice) {
-                    LangChoice.Russian -> "ru"
-                    LangChoice.English -> "en"
-                    LangChoice.System -> "system"
-                }
+                it[langKey] = choice
             }
             when (val current = _route.value) {
                 is Route.AboutGame -> openAboutGame(current.game, current.backTo)
                 is Route.Game -> openGame(current.game)
-                Route.History, Route.Home -> Unit
+                Route.History, Route.Languages, Route.Home -> Unit
             }
         }
     }
@@ -309,7 +310,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 _page.value = null
                 _route.value = Route.Home
             }
-            Route.History -> {
+            Route.History, Route.Languages -> {
                 _tab.value = MainTab.Account
                 _route.value = Route.Home
             }
@@ -488,7 +489,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun loadGameInfo(game: Game): GameInfo {
-        val lang = if (russian) "ru" else "en"
+        val lang = apiLang(_langChoice.value)
         val tid = game.titleId.ifEmpty { return GameInfo(loading = false, error = copy.gameInfoFailed) }
         return withContext(Dispatchers.IO) {
             val response = runCatching {
