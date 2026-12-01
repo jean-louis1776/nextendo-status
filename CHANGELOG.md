@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.2
+
+Switch homebrew and overlay. Android stays 1.2.3.
+
+- UI hotfix. The Music label sits centered with the switch. The on/off words are gone, so they no longer run into the label.
+
+Set Ultrahand **Overlay memory** to **8 MB** before opening the overlay. The 4 MB default is too small and can fail to load the overlay or crash Atmosphere.
+
 ## 1.3.1
 
 Switch homebrew and overlay. Android is 1.2.3.

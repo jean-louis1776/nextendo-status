@@ -957,8 +957,6 @@ int main(int argc, char** argv) {
     Label navLang = makeLabel(renderer, hintFont, "Language", hint);
     Label navCredits = makeLabel(renderer, hintFont, "Credits", hint);
     Label musicWord = makeLabel(renderer, hintFont, "Music", hint);
-    Label musicOn = makeLabel(renderer, hintFont, "On", hot);
-    Label musicOff = makeLabel(renderer, hintFont, "Off", hint);
     Label creditTitle = makeLabel(renderer, font, "Credits", white);
     Label creditWho = makeLabel(renderer, hintFont, "ILALEX (SW-8382-3644-7463)", white);
     Label creditRole = makeLabel(renderer, hintFont, "Author", hint);
@@ -1041,8 +1039,6 @@ int main(int argc, char** argv) {
         setText(navLang, renderer, hintFont, ui().language, nav == 2 ? hot : hint);
         setText(navCredits, renderer, hintFont, ui().credits, nav == 3 ? hot : hint);
         setText(musicWord, renderer, hintFont, ui().music, hint);
-        setText(musicOn, renderer, hintFont, ui().on, hot);
-        setText(musicOff, renderer, hintFont, ui().off, hint);
         setText(creditTitle, renderer, font, ui().credits, white);
         setText(creditRole, renderer, hintFont, ui().author, hint);
         setText(creditThanks, renderer, hintFont, ui().thanks, hint);
@@ -1492,14 +1488,18 @@ int main(int argc, char** argv) {
         if (bannerTime.tex) drawLabel(renderer, bannerTime, side.x + 28, statY);
         SDL_Rect musicRow{side.x + 14, side.y + side.h - 68, side.w - 28, 52};
         glassFill(renderer, musicRow, 18, 140);
-        drawLabel(renderer, musicWord, musicRow.x + 16, musicRow.y + (musicRow.h - musicWord.h) / 2);
-        const Label& musicState = config.music ? musicOn : musicOff;
-        SDL_Rect track{musicRow.x + musicRow.w - 16 - 52, musicRow.y + (musicRow.h - 30) / 2, 52, 30};
+        const int trackW = 52;
+        const int trackH = 30;
+        const int musicGap = 14;
+        const int groupW = musicWord.w + musicGap + trackW;
+        const int groupX = musicRow.x + std::max(8, (musicRow.w - groupW) / 2);
+        const int trackX = groupX + musicWord.w + musicGap;
+        drawLabel(renderer, musicWord, groupX, musicRow.y + (musicRow.h - musicWord.h) / 2);
+        SDL_Rect track{trackX, musicRow.y + (musicRow.h - trackH) / 2, trackW, trackH};
         SDL_SetRenderDrawColor(renderer, config.music ? 255 : 245, config.music ? 69 : 245, config.music ? 58 : 247, config.music ? 255 : 36);
         fillRound(renderer, track, 15);
         SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
         fillDisk(renderer, config.music ? track.x + track.w - 15 : track.x + 15, track.y + 15, 10);
-        drawLabel(renderer, musicState, track.x - 12 - musicState.w, musicRow.y + (musicRow.h - musicState.h) / 2);
 
         if (pairing) {
             if (qrFor != auth.pairUrl()) {
@@ -1873,8 +1873,6 @@ int main(int argc, char** argv) {
     destroyLabel(navAccount);
     destroyLabel(navCredits);
     destroyLabel(musicWord);
-    destroyLabel(musicOn);
-    destroyLabel(musicOff);
     destroyLabel(creditWho);
     destroyLabel(creditRole);
     destroyLabel(creditNx);

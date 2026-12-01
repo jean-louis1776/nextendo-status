@@ -1,4 +1,4 @@
-APP_VERSION ?= 1.3.1
+APP_VERSION ?= 1.3.2
 
 .PHONY: all app overlay dist clean
 
