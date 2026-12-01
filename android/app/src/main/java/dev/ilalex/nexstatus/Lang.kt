@@ -65,6 +65,10 @@ data class Copy(
     val author: String,
     val language: String,
     val choose: String,
+    val developer: String = "Developer",
+    val publisher: String = "Publisher",
+    val genre: String = "Genre",
+    val released: String = "Release date",
     val system: String,
     val gamesTab: String,
     val accountTab: String,
@@ -195,6 +199,10 @@ private fun copyRu(): Copy {
             author = "Автор",
             language = "Язык",
             choose = "Выбрать…",
+            developer = "Разработчик",
+            publisher = "Издатель",
+            genre = "Жанр",
+            released = "Дата выхода",
             system = "Системный язык",
             gamesTab = "Игры",
             accountTab = "Аккаунт",
@@ -264,6 +272,10 @@ private fun copyEn(code: String): Copy {
         author = "Author",
         language = "Language",
         choose = "Choose…",
+        developer = "Developer",
+        publisher = "Publisher",
+        genre = "Genre",
+        released = "Release date",
         system = "System language",
         gamesTab = "Games",
         accountTab = "Account",
@@ -296,6 +308,7 @@ private fun oneMany(n: Int, one: String, many: String) = if (n == 1) one else ma
 
 private fun copyFr() = copyEn("fr").copy(
     choose = "Choisir…",
+    developer = "Développeur", publisher = "Éditeur", genre = "Genre", released = "Date de sortie",
     online = "en ligne", empty = "Vide", offline = "Hors ligne", noStatus = "Pas de statut",
     serversTitle = "Serveurs", offlineShort = "Hors ligne", searchingServers = "Recherche des serveurs",
     gamesWithPlayers = { n, word -> "$n $word avec des joueurs" },
@@ -331,6 +344,7 @@ private fun copyFrCa() = copyFr().copy(
 
 private fun copyDe() = copyEn("de").copy(
     choose = "Auswählen…",
+    developer = "Entwickler", publisher = "Herausgeber", genre = "Genre", released = "Erscheinungsdatum",
     online = "online", empty = "Leer", offline = "Offline", noStatus = "Kein Status",
     serversTitle = "Server", offlineShort = "Offline", searchingServers = "Server werden gesucht",
     gamesWithPlayers = { n, word -> "$n $word mit Spielern" },
@@ -356,6 +370,7 @@ private fun copyDe() = copyEn("de").copy(
 
 private fun copyIt() = copyEn("it").copy(
     choose = "Scegli…",
+    developer = "Sviluppatore", publisher = "Editore", genre = "Genere", released = "Data di uscita",
     online = "online", empty = "Vuoto", offline = "Offline", noStatus = "Nessuno stato",
     serversTitle = "Server", offlineShort = "Offline", searchingServers = "Cerchiamo i server",
     gamesWithPlayers = { n, word -> "$n $word con giocatori" },
@@ -381,6 +396,7 @@ private fun copyIt() = copyEn("it").copy(
 
 private fun copyEs() = copyEn("es").copy(
     choose = "Elegir…",
+    developer = "Desarrollador", publisher = "Editor", genre = "Género", released = "Fecha de lanzamiento",
     online = "en línea", empty = "Vacío", offline = "Desconectado", noStatus = "Sin estado",
     serversTitle = "Servidores", offlineShort = "Desconectado", searchingServers = "Buscando servidores",
     gamesWithPlayers = { n, word -> "$n $word con jugadores" },
@@ -412,6 +428,7 @@ private fun copyEs419() = copyEs().copy(
 
 private fun copyNl() = copyEn("nl").copy(
     choose = "Kiezen…",
+    developer = "Ontwikkelaar", publisher = "Uitgever", genre = "Genre", released = "Releasedatum",
     online = "online", empty = "Leeg", offline = "Offline", noStatus = "Geen status",
     serversTitle = "Servers", offlineShort = "Offline", searchingServers = "Servers zoeken",
     gamesWithPlayers = { n, word -> "$n $word met spelers" },
@@ -437,6 +454,7 @@ private fun copyNl() = copyEn("nl").copy(
 
 private fun copyPt() = copyEn("pt").copy(
     choose = "Escolher…",
+    developer = "Programador", publisher = "Editora", genre = "Género", released = "Data de lançamento",
     online = "online", empty = "Vazio", offline = "Offline", noStatus = "Sem estado",
     serversTitle = "Servidores", offlineShort = "Offline", searchingServers = "À procura de servidores",
     gamesWithPlayers = { n, word -> "$n $word com jogadores" },
@@ -462,6 +480,7 @@ private fun copyPt() = copyEn("pt").copy(
 
 private fun copyPtBr() = copyEn("pt-BR").copy(
     choose = "Escolher…",
+    developer = "Desenvolvedor", publisher = "Publicadora", genre = "Gênero", released = "Data de lançamento",
     online = "online", empty = "Vazio", offline = "Offline", noStatus = "Sem status",
     serversTitle = "Servidores", offlineShort = "Offline", searchingServers = "Procurando servidores",
     gamesWithPlayers = { n, word -> "$n $word com jogadores" },
@@ -487,6 +506,7 @@ private fun copyPtBr() = copyEn("pt-BR").copy(
 
 private fun copyJa() = copyEn("ja").copy(
     choose = "選択…",
+    developer = "開発元", publisher = "発売元", genre = "ジャンル", released = "発売日",
     online = "オンライン", empty = "空", offline = "オフライン", noStatus = "状態なし",
     serversTitle = "サーバー", offlineShort = "オフライン", searchingServers = "サーバーを探しています",
     gamesWithPlayers = { n, word -> "プレイヤーがいる$word $n" },
@@ -512,6 +532,7 @@ private fun copyJa() = copyEn("ja").copy(
 
 private fun copyKo() = copyEn("ko").copy(
     choose = "선택…",
+    developer = "개발사", publisher = "배급사", genre = "장르", released = "출시일",
     online = "온라인", empty = "비어 있음", offline = "오프라인", noStatus = "상태 없음",
     serversTitle = "서버", offlineShort = "오프라인", searchingServers = "서버 찾는 중",
     gamesWithPlayers = { n, word -> "플레이어가 있는 $word $n" },
@@ -537,6 +558,7 @@ private fun copyKo() = copyEn("ko").copy(
 
 private fun copyZhCn() = copyEn("zh-CN").copy(
     choose = "选择…",
+    developer = "开发商", publisher = "发行商", genre = "类型", released = "发售日",
     online = "在线", empty = "空", offline = "离线", noStatus = "无状态",
     serversTitle = "服务器", offlineShort = "离线", searchingServers = "正在找服务器",
     gamesWithPlayers = { n, word -> "$n 个有人的$word" },
@@ -562,6 +584,7 @@ private fun copyZhCn() = copyEn("zh-CN").copy(
 
 private fun copyZhTw() = copyEn("zh-TW").copy(
     choose = "選擇…",
+    developer = "開發商", publisher = "發行商", genre = "類型", released = "發售日",
     online = "上線", empty = "空", offline = "離線", noStatus = "無狀態",
     serversTitle = "伺服器", offlineShort = "離線", searchingServers = "正在找伺服器",
     gamesWithPlayers = { n, word -> "$n 個有人的$word" },

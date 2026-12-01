@@ -33,8 +33,11 @@ import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 import java.util.Base64
 
 private val Context.store by preferencesDataStore("nexstatus")
@@ -46,6 +49,7 @@ data class Game(
     val titleId: String,
     val players: Int,
     val state: ServerState = ServerState.Online,
+    val switch2: Boolean = false,
 )
 
 data class Person(val name: String, val mark: String, val extra: String)
@@ -65,6 +69,10 @@ data class GameInfo(
     val intro: String = "",
     val description: String = "",
     val screenshots: List<String> = emptyList(),
+    val developer: String = "",
+    val publisher: String = "",
+    val genre: String = "",
+    val released: String = "",
     val loading: Boolean = true,
     val error: String = "",
 )
@@ -492,28 +500,16 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val lang = apiLang(_langChoice.value)
         val tid = game.titleId.ifEmpty { return GameInfo(loading = false, error = copy.gameInfoFailed) }
         return withContext(Dispatchers.IO) {
-            val response = runCatching {
-                http("https://api.nlib.cc/nx/$tid?lang=$lang&fields=name,description,intro,screens")
-            }.getOrNull()
-            if (response?.code != 200 || response.body.isEmpty()) {
-                return@withContext GameInfo(loading = false, error = copy.gameInfoFailed)
-            }
-            val json = runCatching { JSONObject(response.body) }.getOrNull()
-                ?: return@withContext GameInfo(loading = false, error = copy.gameInfoFailed)
-            val screens = json.optJSONObject("screens")?.optJSONArray("screenshots")
-            val shots = buildList {
-                if (screens != null) {
-                    for (i in 0 until screens.length()) {
-                        val url = screens.optString(i).replace("http://", "https://")
-                        if (url.isNotEmpty()) add(url)
-                    }
-                }
-            }
+            val shop = shopInfo(tid, lang) ?: return@withContext GameInfo(loading = false, error = copy.gameInfoFailed)
             GameInfo(
-                title = cleanText(json.optString("name")).ifEmpty { game.name },
-                intro = cleanText(json.optString("intro")),
-                description = cleanText(json.optString("description")),
-                screenshots = shots,
+                title = shop.title.ifEmpty { game.name },
+                intro = shop.intro,
+                description = shop.description,
+                screenshots = shop.screenshots,
+                developer = shop.developer,
+                publisher = shop.publisher,
+                genre = shop.genre,
+                released = shop.released,
                 loading = false,
             )
         }
@@ -778,10 +774,16 @@ private fun readCap(stream: InputStream): String {
     return out.toString(Charsets.UTF_8.name())
 }
 
-private class CatalogTitle(val name: String, val ids: String, val nostatus: Boolean = false)
+private class CatalogTitle(
+    val name: String,
+    val ids: String,
+    val nostatus: Boolean = false,
+    val switch2: Boolean = false,
+)
 
-// Same 63 games as https://nextendo.network/status, including servers that are down.
+// Same games as https://nextendo.network/status, including servers that are down.
 private val CATALOG = listOf(
+    CatalogTitle("Mario Kart World", "0400c3f00006e000", switch2 = true),
     CatalogTitle("SpeedRunners 2: King of Speed", "01004cc023582000", nostatus = true),
     CatalogTitle("SEGA Genesis - Nintendo Classics", "0100b3c014bda000"),
     CatalogTitle("Just Dance 2022", "0100ea6014bb8000"),
@@ -876,6 +878,110 @@ private fun numbered(json: JSONObject?, key: String): Int? {
     return if (value is Number) value.toInt() else null
 }
 
+private data class Shop(
+    val title: String = "",
+    val intro: String = "",
+    val description: String = "",
+    val screenshots: List<String> = emptyList(),
+    val developer: String = "",
+    val publisher: String = "",
+    val genre: String = "",
+    val released: String = "",
+) {
+    fun hasText() = description.isNotEmpty() || intro.isNotEmpty()
+
+    fun fillFrom(other: Shop?) = if (other == null) this else copy(
+        title = title.ifEmpty { other.title },
+        intro = intro.ifEmpty { other.intro },
+        description = description.ifEmpty { other.description },
+        screenshots = screenshots.ifEmpty { other.screenshots },
+        developer = developer.ifEmpty { other.developer },
+        publisher = publisher.ifEmpty { other.publisher },
+        genre = genre.ifEmpty { other.genre },
+        released = released.ifEmpty { other.released },
+    )
+}
+
+private fun shopInfo(titleId: String, lang: String): Shop? {
+    val local = nlibShop(titleId, lang)
+    val english = if (lang != "en" && (local == null || !local.hasText())) nlibShop(titleId, "en") else null
+    val fromNlib = when {
+        local != null && local.hasText() -> local.fillFrom(english)
+        english != null && english.hasText() -> english.fillFrom(local)
+        else -> null
+    }
+    if (fromNlib != null) return fromNlib
+    val siteLocal = siteShop(titleId, lang)
+    val siteEnglish = if (lang != "en") siteShop(titleId, "en") else null
+    val siteFrench = if (lang != "en" && lang != "fr") siteShop(titleId, "fr") else null
+    val frenchText = siteFrench?.description.orEmpty()
+    val localIsFrench = lang != "fr" && frenchText.isNotEmpty() && siteLocal?.description == frenchText
+    val picked = when {
+        siteLocal != null && siteLocal.hasText() && !localIsFrench -> siteLocal
+        siteEnglish != null && siteEnglish.hasText() -> siteEnglish
+        else -> siteLocal ?: siteEnglish
+    }
+    return picked?.fillFrom(siteEnglish)?.fillFrom(siteLocal)
+}
+
+private fun nlibShop(titleId: String, lang: String): Shop? {
+    val response = http("https://api.nlib.cc/nx/$titleId?lang=$lang")
+    if (response.code != 200 || response.body.isEmpty()) return null
+    val json = runCatching { JSONObject(response.body) }.getOrNull() ?: return null
+    if (json.optBoolean("success", true).not() && json.has("error")) return null
+    return shopFrom(json, lang, nlib = true)
+}
+
+private fun siteShop(titleId: String, lang: String): Shop? {
+    val response = http("https://nextendo.network/api/gameinfo?langue=$lang&title_id=$titleId")
+    if (response.code != 200 || response.body.isEmpty()) return null
+    val json = runCatching { JSONObject(response.body) }.getOrNull() ?: return null
+    if (!json.has("title_id") && !json.has("name")) return null
+    return shopFrom(json, lang, nlib = false)
+}
+
+private fun shopFrom(json: JSONObject, lang: String, nlib: Boolean): Shop {
+    val shots = if (nlib) {
+        val screens = json.optJSONObject("screens")?.optJSONArray("screenshots")
+        urls(screens)
+    } else urls(json.optJSONArray("screenshots"))
+    val genres = json.optJSONArray("category") ?: json.optJSONArray("genres")
+    val genre = buildList {
+        if (genres != null) {
+            for (i in 0 until genres.length()) {
+                val name = cleanText(genres.optString(i))
+                if (name.isNotEmpty()) add(name)
+            }
+        }
+    }.joinToString(", ")
+    val rawDate = cleanText(json.optString("releaseDate")).ifEmpty { cleanText(json.optString("release_date")) }
+    return Shop(
+        title = cleanText(json.optString("name")),
+        intro = cleanText(json.optString("intro")).ifEmpty { cleanText(json.optString("tagline")) },
+        description = cleanText(json.optString("description")),
+        screenshots = shots,
+        developer = cleanText(json.optString("developer")),
+        publisher = cleanText(json.optString("publisher")),
+        genre = genre,
+        released = prettyDate(rawDate, lang),
+    )
+}
+
+private fun urls(array: JSONArray?): List<String> = buildList {
+    if (array == null) return@buildList
+    for (i in 0 until array.length()) {
+        val url = array.optString(i).replace("http://", "https://")
+        if (url.startsWith("https://")) add(url)
+    }
+}
+
+private fun prettyDate(raw: String, lang: String): String {
+    if (!raw.matches(Regex("""\d{4}-\d{2}-\d{2}"""))) return raw
+    val date = runCatching { LocalDate.parse(raw) }.getOrNull() ?: return raw
+    val locale = Locale.forLanguageTag(lang)
+    return date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale))
+}
+
 private fun fetchGames(token: String): List<Game> {
     val response = http("https://nextendo.network/api/online-counts")
     if (response.code != 200) error("http ${response.code}")
@@ -958,7 +1064,7 @@ private fun fetchGames(token: String): List<Game> {
         )
         if (live.code == 200) applyLiveCounts(live.body, counts, avail)
     }
-    return CATALOG.map { title ->
+    val mapped = CATALOG.map { title ->
         var best = 0
         var found = false
         var up = false
@@ -976,8 +1082,11 @@ private fun fetchGames(token: String): List<Game> {
             title.nostatus -> ServerState.NoStatus
             else -> ServerState.Offline
         }
-        Game(title.name, title.ids.substringBefore(','), if (found) best else 0, state)
-    }.sortedWith(compareByDescending<Game> { it.players }.thenBy { it.name })
+        Game(title.name, title.ids.substringBefore(','), if (found) best else 0, state, title.switch2)
+    }
+    val switch2 = mapped.filter { it.switch2 }
+    val rest = mapped.filter { !it.switch2 }.sortedWith(compareByDescending<Game> { it.players }.thenBy { it.name })
+    return switch2 + rest
 }
 
 private fun applyLiveCounts(body: String, counts: MutableMap<String, Int>, avail: MutableMap<String, Boolean>) {

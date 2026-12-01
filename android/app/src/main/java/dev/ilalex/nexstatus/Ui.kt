@@ -420,10 +420,21 @@ fun HomeScreen(
                     }
                 }
             }
-            items(games.take(shown), key = { it.titleId.ifEmpty { it.name } }) { game ->
+            val switch2 = games.filter { it.switch2 }
+            val rest = games.filter { !it.switch2 }
+            if (games.isNotEmpty() && switch2.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { PlatformHeading("Nintendo Switch 2") }
+                items(switch2, key = { it.titleId.ifEmpty { it.name } }) { game ->
+                    GameCard(game, copy, haze, glass, fast = true) { onGame(game) }
+                }
+            }
+            if (games.isNotEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) { PlatformHeading("Nintendo Switch") }
+            }
+            items(rest.take(shown), key = { it.titleId.ifEmpty { it.name } }) { game ->
                 GameCard(game, copy, haze, glass, fast = true) { onGame(game) }
             }
-            if (shown < games.size) {
+            if (shown < rest.size) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     LaunchedEffect(shown) { shown += 12 }
                 }
@@ -439,6 +450,20 @@ fun HomeScreen(
                 Text(copy.searchingServers, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f))
             }
         }
+    }
+}
+
+@Composable
+private fun PlatformHeading(title: String) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp)) {
+        Text(title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+        Box(
+            Modifier
+                .padding(top = 8.dp)
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
+        )
     }
 }
 
@@ -660,6 +685,19 @@ fun AboutGameScreen(
                     }
                 } else if (info.screenshots.isEmpty() && info.intro.isEmpty()) {
                     item { GlassNote(copy.noDescription, haze, glass) }
+                }
+                val facts = listOf(
+                    copy.developer to info.developer,
+                    copy.publisher to info.publisher,
+                    copy.genre to info.genre,
+                    copy.released to info.released,
+                ).filter { it.second.isNotEmpty() }
+                if (facts.isNotEmpty()) {
+                    item {
+                        Column(Modifier.fillMaxWidth().glass(haze, glass).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            facts.forEach { (label, value) -> AboutRow(label, value) }
+                        }
+                    }
                 }
             }
         }

@@ -1,5 +1,13 @@
 # Changelog
 
+## Android 1.2.4
+
+Switch stays 1.3.2.
+
+- Mario Kart World is listed first, under Nintendo Switch 2. The other games stay under Nintendo Switch.
+- Game pages use the app language. If that language has no description, the English one is used.
+- Under the description: developer, publisher, genre, and release date.
+
 ## 1.3.2
 
 Switch homebrew and overlay. Android stays 1.2.3.
