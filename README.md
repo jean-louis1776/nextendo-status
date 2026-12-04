@@ -27,11 +27,11 @@ Install `nexstatus.apk` from the GitHub release. The phone app is personal / uno
 
 Open NexStatus from the Homebrew Menu.
 
-The main screen lists game servers, busiest first. Each entry shows the game icon, name, server state, and player count. The header shows the number of players online, the number of active servers, and the time of the last count update. Counts refresh about every 15 seconds.
+The main screen lists game servers, busiest first. Each entry shows the game icon, name, server state, and player count. A banner shows how many players are online. The side menu shows how many servers are online and offline, and when the counts were last updated. Counts refresh about every 15 seconds.
 
 ![Server list](screenshots/servers.jpg)
 
-The account control is in the header.
+Account, Language, and Credits are in the side menu.
 
 - Signed out: **A** opens sign-in. The console shows a code and a QR code. The phone completes sign-in. The console does not open a browser.
 - Signed in: **A** opens the account screen, which shows the username and friend code. **X** logs out.
@@ -40,7 +40,7 @@ The account control is in the header.
 
 ![Lobby](screenshots/lobby.jpg)
 
-**(−)** on the main screen opens credits. It does nothing on other screens. **(+)** exits. The bottom right shows the version and the battery level.
+**(−)** toggles music. **(+)** exits. The bottom right shows the battery level. The version is on the Credits page.
 
 ### Updates (Switch)
 
@@ -55,9 +55,9 @@ The installer uses `nexstatus.zip` and replaces both `switch/nexstatus.nro` and 
 
 ## Android app
 
-The Android build shows the same public counts, opens a game page with lobbies and players after Nextendo sign-in, and can load an eShop-style about page with screenshots. Account, language (system / Russian / English), about-app details, and signed-in game history live on the Account tab.
+The Android build shows the same public counts, opens a game page with lobbies and players after Nextendo sign-in, and can load an eShop-style about page with screenshots. Account, language, music, and signed-in game history live on the Account tab.
 
-![Android games](screenshots/android/games.jpg)
+![Android games](screenshots/android/games.png)
 
 ![Android lobby](screenshots/android/lobby.jpg)
 
