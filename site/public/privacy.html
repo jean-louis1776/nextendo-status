@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NexStatus Privacy</title>
+    <style>
+      :root {
+        --bg: #111113;
+        --card: rgba(22, 22, 24, 0.55);
+        --line: rgba(255, 255, 255, 0.1);
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --red: #ff453a;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Outfit, "Segoe UI", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(900px 480px at 50% -80px, rgba(255, 69, 58, 0.25), transparent 70%),
+          var(--bg);
+      }
+      .wrap { width: min(860px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 40px; }
+      .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+      .brand { color: #fff; text-decoration: none; font-weight: 700; }
+      .back { color: var(--muted); text-decoration: none; }
+      .card {
+        margin-top: 18px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 22px;
+      }
+      h1 { margin: 0 0 14px; font-size: 34px; letter-spacing: -0.03em; }
+      h2 { margin: 22px 0 8px; font-size: 20px; color: #fff; }
+      p, li { color: var(--muted); line-height: 1.6; }
+      ul { margin: 8px 0 0; padding-left: 18px; }
+      code {
+        font-family: ui-monospace, Consolas, monospace;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 6px;
+        padding: 1px 6px;
+        color: #e4e4e7;
+      }
+      a { color: var(--red); }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="top">
+        <a class="brand" href="/">NexStatus</a>
+        <a class="back" href="/">Back to home</a>
+      </div>
+      <section class="card">
+        <h1>Privacy Policy</h1>
+        <p>Last updated: 2026-12-05</p>
+
+        <h2>1. Data we process</h2>
+        <ul>
+          <li>Public Nextendo server data (counts, status, lobby/player lists where available).</li>
+          <li>Nextendo OAuth tokens needed for sign-in features.</li>
+          <li>Local settings, such as language and music toggle.</li>
+        </ul>
+
+        <h2>2. Storage location</h2>
+        <p>Data is stored locally on your device:</p>
+        <ul>
+          <li>Switch: <code>sdmc:/config/nexstatus/config.ini</code></li>
+          <li>Android: app-private storage managed by Android</li>
+        </ul>
+
+        <h2>3. Sharing</h2>
+        <p>NexStatus does not sell personal data. Network requests go to Nextendo APIs to provide app functionality.</p>
+
+        <h2>4. Logs</h2>
+        <p>Error logs are written only when failures happen and stay on your SD card unless you choose to share them.</p>
+
+        <h2>5. Data removal</h2>
+        <ul>
+          <li>Sign out in the app to clear active account use.</li>
+          <li>Delete local config/data on Switch or clear app data / uninstall on Android.</li>
+        </ul>
+
+        <h2>6. Contact</h2>
+        <p>Questions and deletion requests: <a href="https://github.com/jean-louis1776/nextendo-status/issues">GitHub Issues</a>.</p>
+      </section>
+    </main>
+  </body>
+</html>

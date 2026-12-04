@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NexStatus Terms</title>
+    <style>
+      :root {
+        --bg: #111113;
+        --card: rgba(22, 22, 24, 0.55);
+        --line: rgba(255, 255, 255, 0.1);
+        --text: #f4f4f5;
+        --muted: #a1a1aa;
+        --red: #ff453a;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: Outfit, "Segoe UI", sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(900px 480px at 50% -80px, rgba(255, 69, 58, 0.25), transparent 70%),
+          var(--bg);
+      }
+      .wrap { width: min(860px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 40px; }
+      .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+      .brand { color: #fff; text-decoration: none; font-weight: 700; }
+      .back { color: var(--muted); text-decoration: none; }
+      .card {
+        margin-top: 18px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        padding: 22px;
+      }
+      h1 { margin: 0 0 14px; font-size: 34px; letter-spacing: -0.03em; }
+      h2 { margin: 22px 0 8px; font-size: 20px; color: #fff; }
+      p, li { color: var(--muted); line-height: 1.6; }
+      ul { margin: 8px 0 0; padding-left: 18px; }
+      code {
+        font-family: ui-monospace, Consolas, monospace;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 6px;
+        padding: 1px 6px;
+        color: #e4e4e7;
+      }
+      a { color: var(--red); }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="top">
+        <a class="brand" href="/">NexStatus</a>
+        <a class="back" href="/">Back to home</a>
+      </div>
+      <section class="card">
+        <h1>Terms of Use</h1>
+        <p>Last updated: 2026-12-05</p>
+
+        <h2>1. Project status</h2>
+        <p>NexStatus is an unofficial community project and is not affiliated with Nintendo or Nextendo.</p>
+
+        <h2>2. Service scope</h2>
+        <p>NexStatus displays public server/player counts and, after sign-in, account-related data provided by Nextendo APIs.</p>
+
+        <h2>3. No warranty</h2>
+        <p>The app and this site are provided “as is”, without warranties of availability, compatibility, or uninterrupted operation.</p>
+
+        <h2>4. Acceptable use</h2>
+        <ul>
+          <li>Use the software only for lawful purposes.</li>
+          <li>Do not abuse the API, scrape aggressively, or interfere with service operation.</li>
+          <li>Do not attempt to bypass platform or account restrictions.</li>
+        </ul>
+
+        <h2>5. Contact</h2>
+        <p>For issues and requests, use <a href="https://github.com/jean-louis1776/nextendo-status/issues">GitHub Issues</a>.</p>
+      </section>
+    </main>
+  </body>
+</html>
