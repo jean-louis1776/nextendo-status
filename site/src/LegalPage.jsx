@@ -82,6 +82,18 @@ const PAGES = {
 
 export default function LegalPage({ kind }) {
   const page = PAGES[kind] || PAGES.terms
+  const withIssueLink = (line) => {
+    const key = "GitHub Issues"
+    const at = line.indexOf(key)
+    if (at < 0) return line
+    return (
+      <>
+        {line.slice(0, at)}
+        <a className="legal-issues" href={`${REPO}/issues`}>{key}</a>
+        {line.slice(at + key.length)}
+      </>
+    )
+  }
   return (
     <>
       <div className="backdrop" aria-hidden="true">
@@ -101,10 +113,8 @@ export default function LegalPage({ kind }) {
             <section key={s.h} className="legal-section">
               <h2>{s.h}</h2>
               {s.body?.map((line) => (
-                <p key={line}>
-                  {line.includes("GitHub Issues")
-                    ? <><a href={`${REPO}/issues`}>GitHub Issues</a>.</>
-                    : line}
+                <p key={line} className={line.includes("GitHub Issues") ? "legal-callout" : undefined}>
+                  {withIssueLink(line)}
                 </p>
               ))}
               {s.list && (

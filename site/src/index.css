@@ -403,11 +403,21 @@ footer {
 .legal-section h2 {
   margin: 22px 0 8px;
   font-size: 20px;
+  text-align: left;
 }
 .legal-section p,
 .legal-section li {
   color: var(--muted);
   line-height: 1.6;
+}
+.legal-callout {
+  color: #ffd0cc;
+  font-weight: 600;
+}
+.legal-issues {
+  color: var(--red);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .legal-section ul {
   margin: 8px 0 0;
