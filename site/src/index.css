@@ -372,3 +372,44 @@ footer {
 @media (max-width: 560px) {
   .cards, .cols, .phones, .consoles, .doc-grid { grid-template-columns: 1fr; }
 }
+
+.legal-wrap {
+  position: relative;
+  z-index: 1;
+  width: min(860px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 28px 0 40px;
+}
+.legal-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.back { color: var(--muted); }
+.legal-card {
+  margin-top: 18px;
+  background: rgba(22, 22, 24, 0.55);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px;
+}
+.legal-card h1 {
+  margin: 0 0 14px;
+  font-size: clamp(30px, 5vw, 42px);
+  letter-spacing: -0.03em;
+}
+.legal-date { color: #71717a; margin: 0; }
+.legal-section h2 {
+  margin: 22px 0 8px;
+  font-size: 20px;
+}
+.legal-section p,
+.legal-section li {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.legal-section ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
