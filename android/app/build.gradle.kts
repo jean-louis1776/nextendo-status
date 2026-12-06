@@ -12,8 +12,8 @@ android {
         applicationId = "dev.ilalex.nexstatus"
         minSdk = 26
         targetSdk = 37
-        versionCode = 13
-        versionName = "1.2.4"
+        versionCode = 14
+        versionName = "1.2.5"
     }
 
     // Stable release key so GitHub OTA APKs can update each other.

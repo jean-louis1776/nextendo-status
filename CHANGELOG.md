@@ -1,5 +1,13 @@
 # Changelog
 
+## Android 1.2.5
+
+Switch stays 1.3.2.
+
+- Sign-in opens Nextendo directly and no longer waits on the Yandex relay.
+- Leaving the app keeps the sign-in.
+- Play activity lists games from newest to oldest, with the number of games and the time played.
+
 ## Android 1.2.4
 
 Switch stays 1.3.2.
