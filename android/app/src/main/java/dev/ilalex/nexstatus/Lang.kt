@@ -90,6 +90,8 @@ data class Copy(
     val historyEmpty: String,
     val historyFailed: String,
     val loadingHistory: String,
+    val gamesTotal: String = "Games",
+    val timePlayed: String = "Played",
     val playHours: (Long) -> String,
     val music: String,
     val musicOn: String,
@@ -224,6 +226,8 @@ private fun copyRu(): Copy {
             historyEmpty = "Активность пока пуста.",
             historyFailed = "Не удалось загрузить активность.",
             loadingHistory = "Загружаем активность…",
+            gamesTotal = "Всего игр",
+            timePlayed = "Сыграно",
             playHours = ::playHoursRu,
             music = "Музыка",
             musicOn = "Включена",
@@ -297,6 +301,8 @@ private fun copyEn(code: String): Copy {
         historyEmpty = "No play activity yet.",
         historyFailed = "Couldn't load play activity.",
         loadingHistory = "Loading play activity…",
+        gamesTotal = "Games",
+        timePlayed = "Played",
         playHours = ::playHoursEn,
         music = "Music",
         musicOn = "On",
@@ -331,6 +337,7 @@ private fun copyFr() = copyEn("fr").copy(
     updateDownloading = "Téléchargement…", updateFailed = "Le téléchargement a échoué.", updateRetry = "Réessayer",
     myGameHistory = "Activité", allMyGames = "Toute l'activité", gameHistory = "Activité",
     historyEmpty = "Pas encore d'activité.", historyFailed = "Impossible de charger l'activité.", loadingHistory = "Chargement de l'activité…",
+    gamesTotal = "Jeux", timePlayed = "Joué", playHours = { hoursLabel(it, "h", "min") },
     music = "Musique", musicOn = "Oui", musicOff = "Non",
 )
 
@@ -365,6 +372,7 @@ private fun copyDe() = copyEn("de").copy(
     updateDownloading = "Wird geladen…", updateFailed = "Update konnte nicht geladen werden.", updateRetry = "Nochmal",
     myGameHistory = "Spielaktivität", allMyGames = "Alle Aktivität", gameHistory = "Spielaktivität",
     historyEmpty = "Noch keine Aktivität.", historyFailed = "Aktivität nicht geladen.", loadingHistory = "Aktivität wird geladen…",
+    gamesTotal = "Spiele", timePlayed = "Gespielt", playHours = { hoursLabel(it, "Std.", "Min.") },
     music = "Musik", musicOn = "An", musicOff = "Aus",
 )
 
@@ -391,6 +399,7 @@ private fun copyIt() = copyEn("it").copy(
     updateDownloading = "Download…", updateFailed = "Download non riuscito.", updateRetry = "Riprova",
     myGameHistory = "Attività", allMyGames = "Tutta l'attività", gameHistory = "Attività",
     historyEmpty = "Ancora nessuna attività.", historyFailed = "Impossibile caricare l'attività.", loadingHistory = "Caricamento attività…",
+    gamesTotal = "Giochi", timePlayed = "Giocato", playHours = { hoursLabel(it, "h", "min") },
     music = "Musica", musicOn = "Sì", musicOff = "No",
 )
 
@@ -417,6 +426,7 @@ private fun copyEs() = copyEn("es").copy(
     updateDownloading = "Descargando…", updateFailed = "No se pudo descargar la actualización.", updateRetry = "Reintentar",
     myGameHistory = "Actividad", allMyGames = "Toda la actividad", gameHistory = "Actividad",
     historyEmpty = "Todavía no hay actividad.", historyFailed = "No se pudo cargar la actividad.", loadingHistory = "Cargando la actividad…",
+    gamesTotal = "Juegos", timePlayed = "Jugado", playHours = { hoursLabel(it, "h", "min") },
     music = "Música", musicOn = "Sí", musicOff = "No",
 )
 
@@ -449,6 +459,7 @@ private fun copyNl() = copyEn("nl").copy(
     updateDownloading = "Downloaden…", updateFailed = "Update downloaden lukt niet.", updateRetry = "Opnieuw",
     myGameHistory = "Activiteit", allMyGames = "Alle activiteit", gameHistory = "Activiteit",
     historyEmpty = "Nog geen activiteit.", historyFailed = "Activiteit laden lukt niet.", loadingHistory = "Activiteit laden…",
+    gamesTotal = "Spellen", timePlayed = "Gespeeld", playHours = { hoursLabel(it, "u", "min") },
     music = "Muziek", musicOn = "Aan", musicOff = "Uit",
 )
 
@@ -475,6 +486,7 @@ private fun copyPt() = copyEn("pt").copy(
     updateDownloading = "A transferir…", updateFailed = "Não foi possível transferir a atualização.", updateRetry = "Tentar de novo",
     myGameHistory = "Atividade", allMyGames = "Toda a atividade", gameHistory = "Atividade",
     historyEmpty = "Ainda sem atividade.", historyFailed = "Não foi possível carregar a atividade.", loadingHistory = "A carregar a atividade…",
+    gamesTotal = "Jogos", timePlayed = "Jogado", playHours = { hoursLabel(it, "h", "min") },
     music = "Música", musicOn = "Ligada", musicOff = "Desligada",
 )
 
@@ -501,6 +513,7 @@ private fun copyPtBr() = copyEn("pt-BR").copy(
     updateDownloading = "Baixando…", updateFailed = "Não deu para baixar a atualização.", updateRetry = "Tentar de novo",
     myGameHistory = "Atividade", allMyGames = "Toda a atividade", gameHistory = "Atividade",
     historyEmpty = "Ainda sem atividade.", historyFailed = "Não deu para carregar a atividade.", loadingHistory = "Carregando a atividade…",
+    gamesTotal = "Jogos", timePlayed = "Jogado", playHours = { hoursLabel(it, "h", "min") },
     music = "Música", musicOn = "Ligada", musicOff = "Desligada",
 )
 
@@ -527,6 +540,7 @@ private fun copyJa() = copyEn("ja").copy(
     updateDownloading = "ダウンロード中…", updateFailed = "アップデートを落とせなかった。", updateRetry = "もう一度",
     myGameHistory = "プレイ履歴", allMyGames = "すべての履歴", gameHistory = "プレイ履歴",
     historyEmpty = "まだ履歴がない。", historyFailed = "履歴を読み込めなかった。", loadingHistory = "履歴を読み込み中…",
+    gamesTotal = "ゲーム", timePlayed = "プレイ", playHours = { hoursLabel(it, "時間", "分") },
     music = "音楽", musicOn = "オン", musicOff = "オフ",
 )
 
@@ -553,6 +567,7 @@ private fun copyKo() = copyEn("ko").copy(
     updateDownloading = "받는 중…", updateFailed = "업데이트를 받지 못했어요.", updateRetry = "다시",
     myGameHistory = "플레이 기록", allMyGames = "전체 기록", gameHistory = "플레이 기록",
     historyEmpty = "아직 기록이 없어요.", historyFailed = "기록을 못 불러왔어요.", loadingHistory = "기록 불러오는 중…",
+    gamesTotal = "게임", timePlayed = "플레이", playHours = { hoursLabel(it, "시간", "분") },
     music = "음악", musicOn = "켜짐", musicOff = "꺼짐",
 )
 
@@ -579,6 +594,7 @@ private fun copyZhCn() = copyEn("zh-CN").copy(
     updateDownloading = "正在下载…", updateFailed = "更新没下载下来。", updateRetry = "重试",
     myGameHistory = "游玩记录", allMyGames = "全部记录", gameHistory = "游玩记录",
     historyEmpty = "还没有记录。", historyFailed = "记录没加载出来。", loadingHistory = "正在加载记录…",
+    gamesTotal = "游戏", timePlayed = "已玩", playHours = { hoursLabel(it, "小时", "分钟") },
     music = "音乐", musicOn = "开", musicOff = "关",
 )
 
@@ -605,30 +621,24 @@ private fun copyZhTw() = copyEn("zh-TW").copy(
     updateDownloading = "正在下載…", updateFailed = "更新沒下載下來。", updateRetry = "重試",
     myGameHistory = "遊玩紀錄", allMyGames = "全部紀錄", gameHistory = "遊玩紀錄",
     historyEmpty = "還沒有紀錄。", historyFailed = "紀錄沒載入。", loadingHistory = "正在載入紀錄…",
+    gamesTotal = "遊戲", timePlayed = "已玩", playHours = { hoursLabel(it, "小時", "分鐘") },
     music = "音樂", musicOn = "開", musicOff = "關",
 )
 
-private fun playHoursRu(seconds: Long): String {
+private fun hoursLabel(seconds: Long, hour: String, minute: String): String {
     val total = seconds.coerceAtLeast(0)
     val hours = total / 3600
     val minutes = (total % 3600) / 60
     return when {
-        hours > 0 -> "$hours ч"
-        minutes > 0 -> "$minutes мин"
-        else -> "0 мин"
+        hours > 0 -> "$hours $hour"
+        minutes > 0 -> "$minutes $minute"
+        else -> "0 $minute"
     }
 }
 
-private fun playHoursEn(seconds: Long): String {
-    val total = seconds.coerceAtLeast(0)
-    val hours = total / 3600
-    val minutes = (total % 3600) / 60
-    return when {
-        hours > 0 -> if (hours == 1L) "1 h" else "$hours h"
-        minutes > 0 -> if (minutes == 1L) "1 min" else "$minutes min"
-        else -> "0 min"
-    }
-}
+private fun playHoursRu(seconds: Long) = hoursLabel(seconds, "ч", "мин")
+
+private fun playHoursEn(seconds: Long) = hoursLabel(seconds, "h", "min")
 
 private fun lobbyStateRu(state: String) = when (state) {
     "searching" -> "Поиск"

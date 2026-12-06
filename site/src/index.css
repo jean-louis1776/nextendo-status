@@ -245,11 +245,13 @@ figcaption {
 }
 
 .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-.card {
+.glass {
   background: rgba(22, 22, 24, 0.45);
   backdrop-filter: blur(18px);
   border: 1px solid var(--line);
   border-radius: 18px;
+}
+.card {
   padding: 22px 18px 20px;
   min-height: 180px;
 }
@@ -292,13 +294,7 @@ code {
 }
 .docs { padding-top: 88px; }
 .doc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-.doc {
-  background: rgba(22, 22, 24, 0.45);
-  backdrop-filter: blur(18px);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 22px 18px;
-}
+.doc { padding: 22px 18px; }
 .doc h3 { margin: 0 0 12px; color: var(--red-2); font-size: 16px; }
 .doc p { margin: 12px 0 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
 .doc p:first-of-type { margin-top: 0; }
@@ -315,13 +311,7 @@ code {
 }
 .doc pre.tree { margin-top: 0; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.panel {
-  background: rgba(22, 22, 24, 0.45);
-  backdrop-filter: blur(18px);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 28px;
-}
+.panel { padding: 28px; }
 .panel h3 { margin: 0 0 8px; font-size: 22px; }
 .ver { color: var(--red-2); font-size: 13px; font-weight: 650; letter-spacing: 0.04em; }
 ol { margin: 18px 0 0; padding-left: 18px; color: var(--muted); line-height: 1.55; }
@@ -352,7 +342,7 @@ footer {
 .foot-links { display: flex; gap: 22px; }
 .foot-links a { color: #d4d4d8; font-size: 14px; }
 .foot-links a:hover { color: #fff; }
-.legal {
+.disclaimer {
   margin: 22px 0 0;
   text-align: center;
   color: #52525b;
@@ -389,9 +379,6 @@ footer {
 .back { color: var(--muted); }
 .legal-card {
   margin-top: 18px;
-  background: rgba(22, 22, 24, 0.55);
-  border: 1px solid var(--line);
-  border-radius: 18px;
   padding: 22px;
 }
 .legal-card h1 {
@@ -400,13 +387,13 @@ footer {
   letter-spacing: -0.03em;
 }
 .legal-date { color: #71717a; margin: 0; }
-.legal-section h2 {
+.legal-card h2 {
   margin: 22px 0 8px;
   font-size: 20px;
   text-align: left;
 }
-.legal-section p,
-.legal-section li {
+.legal-card p,
+.legal-card li {
   color: var(--muted);
   line-height: 1.6;
 }
@@ -419,7 +406,7 @@ footer {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.legal-section ul {
+.legal-card ul {
   margin: 8px 0 0;
   padding-left: 18px;
 }

@@ -189,7 +189,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             if (access.isNotEmpty()) {
                 loadProfile()
                 loadHistory()
-            } else if (pendingState.isNotEmpty()) recoverSignIn()
+            } else if (pendingState.isNotEmpty()) clearPending()
         }
         viewModelScope.launch {
             while (isActive) {
@@ -326,30 +326,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun onForeground() {
-        val state = pendingState
-        val verifier = pendingVerifier
-        val id = attempt
-        if (state.isEmpty() || access.isNotEmpty()) return
-        viewModelScope.launch(Dispatchers.IO) {
-            val code = pollCode(state)
-            if (code.isNotEmpty() && id == attempt) finishSignIn(code, verifier, id)
-        }
-    }
-
-    private fun recoverSignIn() {
-        val state = pendingState
-        val verifier = pendingVerifier
-        val id = attempt
-        viewModelScope.launch(Dispatchers.IO) {
-            val code = pollCode(state)
-            val done = code.isNotEmpty() && id == attempt && finishSignIn(code, verifier, id)
-            if (!done && id == attempt && access.isEmpty()) {
-                clearPending()
-                _session.update { it.copy(status = "") }
-            }
-        }
-    }
+    fun onForeground() = Unit
 
     fun signIn(context: Context) {
         val id = ++attempt
@@ -357,7 +334,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         signInJob = viewModelScope.launch(Dispatchers.IO) {
             _session.update { it.copy(status = copy.waitingBrowser) }
             try {
-                signInBrowser(context, id)
+                signInBrowser(id)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -397,27 +374,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         _history.update { it.copy(loading = it.games.isEmpty(), error = "") }
         val games = withContext(Dispatchers.IO) {
             gate.withLock {
-                val response = authed("https://nextendo.network/api/history")
+                val response = authed("https://nextendo.network/api/history", maxBytes = 48 * 1024 * 1024)
                 if (response?.code != 200 || response.body.isEmpty()) return@withLock null
-                runCatching {
-                    val array = JSONObject(response.body).optJSONArray("history") ?: JSONArray()
-                    buildList {
-                        for (i in 0 until array.length()) {
-                            val item = array.optJSONObject(i) ?: continue
-                            val titleId = item.optString("title_id")
-                            val name = item.optString("name")
-                            if (titleId.isEmpty() && name.isEmpty()) continue
-                            add(
-                                HistoryGame(
-                                    titleId = titleId,
-                                    name = name.ifEmpty { titleId },
-                                    seconds = item.optLong("seconds"),
-                                    lastPlayed = item.optString("last_played"),
-                                ),
-                            )
-                        }
-                    }
-                }.getOrNull()
+                runCatching { parseHistory(response.body) }.getOrNull()
             }
         }
         _history.value = if (games == null) {
@@ -451,13 +410,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private suspend fun loadProfile() {
         val me = withContext(Dispatchers.IO) {
             gate.withLock {
-                val response = authed("https://nextendo.network/api/me") ?: return@withLock null
-                if (response.code != 200) return@withLock null
-                val json = JSONObject(response.body)
-                val account = json.optJSONObject("account") ?: json
-                val name = account.optString("username").ifEmpty { account.optString("name") }
-                    .ifEmpty { findString(json, "username") }
-                val code = account.optString("friend_code").ifEmpty { findString(json, "friend_code") }
+                val userinfo = authed("https://nextendo.network/api/oauth/userinfo")
+                val account = if (userinfo?.code == 200 && userinfo.body.isNotEmpty()) {
+                    JSONObject(userinfo.body)
+                } else {
+                    val response = authed("https://nextendo.network/api/me") ?: return@withLock null
+                    if (response.code != 200) return@withLock null
+                    val body = JSONObject(response.body)
+                    body.optJSONObject("account") ?: body
+                }
+                val name = account.optString("display_name").ifEmpty { account.optString("username") }
+                    .ifEmpty { account.optString("name") }
+                val code = account.optString("friend_code")
                 val pidValue = account.opt("pid")
                 val pid = when (pidValue) {
                     is Number -> pidValue.toLong().toString()
@@ -465,8 +429,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     null -> ""
                     else -> ""
                 }
-                val profileResponse = authed("https://nextendo.network/api/profile")
-                val image = if (profileResponse?.code == 200) {
+                val profileResponse = authed("https://nextendo.network/api/profile")?.takeIf { it.code == 200 }
+                val image = if (profileResponse != null) {
                     val body = JSONObject(profileResponse.body)
                     val profile = body.optJSONObject("profile") ?: body
                     profile.optString("image")
@@ -546,26 +510,12 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         return describe(body, game, copy)
     }
 
-    private suspend fun signInBrowser(context: Context, id: Int): Boolean {
+    private suspend fun signInBrowser(id: Int): Boolean {
         val random = SecureRandom()
-        val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-        val pair = CharArray(6) { alphabet[random.nextInt(alphabet.length)] }.concatToString()
         val state = ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it) }
         val verifier = CharArray(64) { PKCE[random.nextInt(PKCE.length)] }.concatToString()
         val digest = MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII))
         val challenge = Base64.getUrlEncoder().withoutPadding().encodeToString(digest)
-        val posted = withContext(Dispatchers.IO) {
-            http(
-                "$RELAY/pair",
-                "POST",
-                """{"code":"$pair","state":"$state","challenge":"$challenge"}""",
-                mapOf("Content-Type" to "application/json"),
-            ).code == 200
-        }
-        if (!posted) {
-            if (id == attempt) _session.update { it.copy(status = copy.signInOpenFailed) }
-            return false
-        }
         if (id != attempt) return false
         pendingState = state
         pendingVerifier = verifier
@@ -573,12 +523,21 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             it[pendingStateKey] = state
             it[pendingVerifierKey] = verifier
         }
-        withContext(Dispatchers.Main) { _browser.value = "$RELAY/go?code=$pair" }
+        val redirect = "$RELAY/callback"
+        val authorize = Uri.parse("https://nextendo.network/oauth/authorize").buildUpon()
+            .appendQueryParameter("client_id", CLIENT)
+            .appendQueryParameter("redirect_uri", redirect)
+            .appendQueryParameter("response_type", "code")
+            .appendQueryParameter("scope", "identity friends")
+            .appendQueryParameter("code_challenge", challenge)
+            .appendQueryParameter("code_challenge_method", "S256")
+            .appendQueryParameter("state", state)
+            .build()
+            .toString()
+        withContext(Dispatchers.Main) { _browser.value = authorize }
         val deadline = System.currentTimeMillis() + 5 * 60_000
-        while (currentCoroutineContext().isActive && System.currentTimeMillis() < deadline && access.isEmpty()) {
-            val code = pollCode(state)
-            if (code.isNotEmpty()) return finishSignIn(code, verifier, id)
-            delay(1_000)
+        while (currentCoroutineContext().isActive && System.currentTimeMillis() < deadline && access.isEmpty() && _browser.value != null) {
+            delay(250)
         }
         if (access.isNotEmpty()) return true
         if (id != attempt) return false
@@ -619,12 +578,6 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             it.remove(pendingStateKey)
             it.remove(pendingVerifierKey)
         }
-    }
-
-    private fun pollCode(state: String): String {
-        val response = runCatching { http("$RELAY/poll?state=$state") }.getOrNull() ?: return ""
-        if (response.code != 200 || response.body.isBlank() || !response.body.trimStart().startsWith("{")) return ""
-        return runCatching { JSONObject(response.body).optString("code") }.getOrDefault("")
     }
 
     private suspend fun finishSignIn(code: String, verifier: String, id: Int): Boolean {
@@ -691,10 +644,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         return accessToken to json.optString("refresh_token")
     }
 
-    private fun authed(url: String): HttpResult? {
+    private fun authed(url: String, maxBytes: Int = 16 * 1024 * 1024): HttpResult? {
         if (access.isEmpty() && !renew()) return null
-        var response = http(url, headers = authHeaders(access))
-        if (response.code == 401 && renew()) response = http(url, headers = authHeaders(access))
+        var response = http(url, headers = authHeaders(access), maxBytes = maxBytes)
+        if (response.code == 401 && renew()) response = http(url, headers = authHeaders(access), maxBytes = maxBytes)
         return response
     }
 
@@ -736,11 +689,14 @@ private fun http(
     method: String = "GET",
     body: String? = null,
     headers: Map<String, String> = emptyMap(),
+    connectMs: Int = 15_000,
+    readMs: Int = 40_000,
+    maxBytes: Int = 16 * 1024 * 1024,
 ): HttpResult {
     val connection = (URL(url).openConnection() as HttpURLConnection).apply {
         requestMethod = method
-        connectTimeout = 15_000
-        readTimeout = 40_000
+        connectTimeout = connectMs
+        readTimeout = readMs
         instanceFollowRedirects = true
         setRequestProperty("User-Agent", "NexStatus")
         headers.forEach { (key, value) -> setRequestProperty(key, value) }
@@ -752,17 +708,93 @@ private fun http(
     return try {
         val code = connection.responseCode
         val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-        HttpResult(code, stream?.let { readCap(it) }.orEmpty())
+        HttpResult(code, stream?.let { readCap(it, maxBytes) }.orEmpty())
     } finally {
         connection.disconnect()
     }
 }
 
-private fun readCap(stream: InputStream): String {
+private fun stripIcons(body: String): String =
+    Regex(""""icon"\s*:\s*"(?:\\.|[^"\\])*"(?:,)?""").replace(body, "")
+
+private fun jsonText(item: JSONObject, vararg keys: String): String {
+    for (key in keys) {
+        if (!item.has(key) || item.isNull(key)) continue
+        val text = when (val value = item.opt(key)) {
+            is String -> value.trim()
+            is Number -> value.toLong().toString()
+            else -> ""
+        }
+        if (text.isNotEmpty()) return text
+    }
+    return ""
+}
+
+private fun historySeconds(item: JSONObject): Long = when {
+    item.has("seconds") -> item.optDouble("seconds").toLong()
+    item.has("totalPlayTime") -> item.optDouble("totalPlayTime").toLong() * 60
+    item.has("play_time") -> item.optDouble("play_time").toLong()
+    else -> 0L
+}
+
+private fun historyLastPlayed(item: JSONObject): String {
+    val text = jsonText(item, "last_played", "lastPlayed")
+    if (text.isNotEmpty()) return text
+    val stamp = item.optLong("lastPlayedAt")
+    if (stamp <= 0L) return ""
+    val seconds = if (stamp > 10_000_000_000L) stamp / 1000 else stamp
+    return java.time.Instant.ofEpochSecond(seconds).toString()
+}
+
+private fun historyArrays(root: JSONObject): List<JSONArray> {
+    val found = mutableListOf<JSONArray>()
+    for (key in listOf("history", "historique", "games", "playLog")) {
+        when (val value = if (root.has(key)) root.opt(key) else null) {
+            is JSONArray -> found.add(value)
+            is String -> runCatching { JSONArray(value) }.getOrNull()?.let { found.add(it) }
+            is JSONObject -> {
+                val wrapped = JSONArray()
+                val keys = value.keys()
+                while (keys.hasNext()) {
+                    val child = value.opt(keys.next())
+                    if (child is JSONObject) wrapped.put(child)
+                }
+                if (wrapped.length() > 0) found.add(wrapped)
+            }
+            else -> Unit
+        }
+    }
+    return found
+}
+
+private fun parseHistory(body: String): List<HistoryGame> {
+    val clean = stripIcons(body)
+    val arrays = mutableListOf<JSONArray>()
+    val root = runCatching { JSONObject(clean) }.getOrNull()
+    if (root != null) arrays.addAll(historyArrays(root))
+    else runCatching { JSONArray(clean) }.getOrNull()?.let { arrays.add(it) }
+    val games = arrays.flatMap { array ->
+        buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val titleId = jsonText(item, "title_id", "titleId", "appInfo:appId", "appId", "app_id")
+                val name = jsonText(item, "name", "title", "game")
+                if (titleId.isEmpty() && name.isEmpty()) continue
+                add(HistoryGame(titleId, name.ifEmpty { titleId }, historySeconds(item), historyLastPlayed(item)))
+            }
+        }
+    }
+    return games
+        .groupBy { it.titleId.ifEmpty { it.name.lowercase() } }
+        .values
+        .map { group -> group.maxBy { it.seconds } }
+        .sortedWith(compareByDescending<HistoryGame> { it.lastPlayed }.thenByDescending { it.seconds })
+}
+
+private fun readCap(stream: InputStream, cap: Int = 16 * 1024 * 1024): String {
     val out = ByteArrayOutputStream()
     val buf = ByteArray(8192)
     var total = 0
-    val cap = 16 * 1024 * 1024
     stream.use {
         while (total < cap) {
             val n = it.read(buf, 0, minOf(buf.size, cap - total))

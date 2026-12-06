@@ -1,17 +1,18 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.jsx'
-import LegalPage from './LegalPage.jsx'
+import { StrictMode } from "react"
+import { createRoot } from "react-dom/client"
+import App from "./App.jsx"
+import Legal from "./Legal.jsx"
+import "./index.css"
 
-const path = window.location.pathname.replace(/\/+$/, "") || "/"
-const route =
-  path === "/terms" || path === "/terms.html" ? <LegalPage kind="terms" /> :
-  path === "/privacy" || path === "/privacy.html" ? <LegalPage kind="privacy" /> :
-  <App />
+function Page() {
+  const path = window.location.pathname.replace(/\/+$/, "") || "/"
+  if (path === "/terms" || path === "/terms.html") return <Legal kind="terms" />
+  if (path === "/privacy" || path === "/privacy.html") return <Legal kind="privacy" />
+  return <App />
+}
 
-createRoot(document.getElementById('root')).render(
+createRoot(document.getElementById("root")).render(
   <StrictMode>
-    {route}
+    <Page />
   </StrictMode>,
 )

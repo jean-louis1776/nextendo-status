@@ -841,6 +841,7 @@ fun AccountScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(copy.myGameHistory, fontWeight = FontWeight.SemiBold)
+                    HistoryTotals(history, copy, haze, glass)
                     when {
                         history.loading && history.games.isEmpty() -> {
                             Row(
@@ -1069,6 +1070,7 @@ fun HistoryScreen(
                     item { GlassNote(copy.historyEmpty, haze, glass) }
                 }
                 else -> {
+                    item { HistoryTotals(history, copy, haze, glass) }
                     items(history.games.size, key = { history.games[it].titleId.ifEmpty { history.games[it].name } }) { index ->
                         val game = history.games[index]
                         HistoryRow(game, copy, haze, glass, fast = true) { onOpenGame(game) }
@@ -1076,6 +1078,42 @@ fun HistoryScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun HistoryTotals(history: HistoryState, copy: Copy, haze: HazeState, glass: GlassStyle) {
+    if (history.games.isEmpty()) return
+    val played = copy.playHours(history.games.sumOf { it.seconds })
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        HistoryStat(copy.gamesTotal, history.games.size.toString(), haze, glass, Modifier.weight(1f))
+        HistoryStat(copy.timePlayed, played, haze, glass, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun HistoryStat(
+    label: String,
+    value: String,
+    haze: HazeState,
+    glass: GlassStyle,
+    modifier: Modifier,
+) {
+    Column(
+        modifier.glass(haze, glass, fast = true).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            label,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.62f),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            value,
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
     }
 }
 
@@ -1485,12 +1523,15 @@ fun SignInWeb(url: String, copy: Copy, onResult: (String) -> Unit, onClose: () -
                             override fun onPageStarted(view: WebView, started: String?, favicon: android.graphics.Bitmap?) {
                                 if (take(started)) view.stopLoading()
                             }
+                            override fun onReceivedError(
+                                view: WebView,
+                                request: WebResourceRequest,
+                                error: android.webkit.WebResourceError,
+                            ) {
+                                if (request.isForMainFrame) take(request.url.toString())
+                            }
                         }
-                        fun openWhenReady() {
-                            if (getUrl().isNullOrEmpty() && height > 200) loadUrl(url)
-                        }
-                        addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> openWhenReady() }
-                        post { openWhenReady() }
+                        post { if (getUrl().isNullOrEmpty()) loadUrl(url) }
                     }
                 },
             )
