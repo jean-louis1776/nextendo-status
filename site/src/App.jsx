@@ -85,14 +85,14 @@ function Nav({ fade }) {
     <nav className="top" style={{ "--fade": fade }}>
       <div className="wrap bar">
         <Brand />
-        <div className="links">
-          <a href="#screens">Screens</a>
-          <a href="#features">Features</a>
-          <a href="#setup">Setup</a>
-          <a href="#help">Help</a>
-          <a href="#docs">Docs</a>
-          <a className="git" href={REPO}>GitHub</a>
-        </div>
+        {/*<div className="links">*/}
+        {/*  <a href="#screens">Screens</a>*/}
+        {/*  <a href="#features">Features</a>*/}
+        {/*  <a href="#setup">Setup</a>*/}
+        {/*  <a href="#help">Help</a>*/}
+        {/*  <a href="#docs">Docs</a>*/}
+        {/*  <a className="git" href={REPO}>GitHub</a>*/}
+        {/*</div>*/}
       </div>
     </nav>
   )
@@ -111,14 +111,39 @@ function Hero() {
         Which game servers are up, how many people are playing, and the lobbies once you sign in.
         On the console, in an overlay, and on your phone.
       </p>
-      <div className="actions">
-        <a className="btn solid" href={ZIP}>Download for Switch</a>
-        <a className="btn ghost" href={APK}>Android app</a>
-      </div>
+      {/*<div className="actions">*/}
+      {/*  <a className="btn solid" href={ZIP}>Download for Switch</a>*/}
+      {/*  <a className="btn ghost" href={APK}>Android app</a>*/}
+      {/*</div>*/}
       <p className="fine">
         Homebrew Menu · Ultrahand overlay, <b>8 MB</b> memory · Android 1.2.5
       </p>
     </header>
+  )
+}
+
+function Closed(){
+  return(
+    <section className="closed" id="closed">
+      <h2>Project is closed...</h2>
+      <p className="lead">
+        The Nextendo network has officially shut down. As a result, <b className="white_bold">NexStatus development has come to an end.</b>
+        <br/><br/>
+        NexStatus was created as an independent project for the Nintendo Switch community, allowing players to check game server statuses, view online players, discover lobbies, and connect with others across the Nextendo network.
+        <br/><br/>
+        With Nextendo no longer operating, the project has lost the platform it was built around. Therefore, no further updates, new features, or maintenance will be provided.
+        <br/><br/>
+        The NexStatus GitHub repository will also be moved to private access, and the project will no longer be publicly developed or maintained.
+        <br/><br/>
+        I'd like to sincerely thank everyone who used NexStatus, shared it with others, reported bugs, and supported its development. What started as a small idea became my first major open-source project for Nintendo Switch and Android.
+        <br/><br/>
+        I'm grateful that so many of you became part of this journey.
+        <br/><br/>
+        <b className="white_bold">Thank you for being part of NexStatus. ❤️</b>
+        <br/><br/>
+        <span className="fine fine_closed">End of development. End of an era.</span>
+      </p>
+    </section>
   )
 }
 
@@ -315,11 +340,12 @@ export default function App() {
       <Nav fade={fade} />
       <main className="wrap">
         <Hero />
-        <Screens onOpen={lightbox.open} />
-        <Features />
-        <Setup />
-        <Help />
-        <Docs />
+        {/*<Screens onOpen={lightbox.open} />*/}
+        {/*<Features />*/}
+        {/*<Setup />*/}
+        {/*<Help />*/}
+        {/*<Docs />*/}
+        <Closed/>
       </main>
       <Footer />
       <Lightbox
