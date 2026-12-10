@@ -284,13 +284,13 @@ function Footer() {
           <Brand href="/" />
           <p>Who is online on Nextendo. On the console, in Ultrahand, and on Android.</p>
         </div>
-        <div className="foot-links">
-          <a href={REPO}>GitHub</a>
-          <a href={`${REPO}/releases/latest`}>Releases</a>
-          <a href="https://nextendo.network">Nextendo</a>
-          <a href="/terms">Terms</a>
-          <a href="/privacy">Privacy</a>
-        </div>
+        {/*<div className="foot-links">*/}
+        {/*  <a href={REPO}>GitHub</a>*/}
+        {/*  <a href={`${REPO}/releases/latest`}>Releases</a>*/}
+        {/*  <a href="https://nextendo.network">Nextendo</a>*/}
+        {/*  <a href="/terms">Terms</a>*/}
+        {/*  <a href="/privacy">Privacy</a>*/}
+        {/*</div>*/}
       </div>
       <p className="disclaimer">Not affiliated with Nintendo or Nextendo.</p>
     </footer>
